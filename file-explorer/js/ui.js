@@ -254,6 +254,7 @@
         form.classList.toggle('busy', b);
       }
       async function act(a) {
+        if (!a) return;   /* #427: כפתור בתוך השדות אינו פעולת דיאלוג */
         if (a.value === false || !opt.onSubmit) {
           if (a.value !== false && opt.validate) {
             var vm = opt.validate(values());
@@ -286,7 +287,7 @@
         var idx = actions.findIndex(function (a) { return a.kind === 'primary' || a.kind === 'danger'; });
         if (idx >= 0) act(actions[idx]);
       });
-      form.querySelectorAll('button[type=button]').forEach(function (b) {
+      form.querySelectorAll('button[type=button][data-i]').forEach(function (b) {
         b.addEventListener('click', function () { act(actions[+b.dataset.i]); });
       });
       function onKey(e) {
