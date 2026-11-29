@@ -1,8 +1,8 @@
 /* שומר מסך לאוצריא – חד בדרא – v1.3.0 */
 (function(){
 'use strict';
-var VERSION='2.2.0';
-var DEFAULTS={enabled:true,keepAwake:true,onlyInBook:true,idleMin:2,runMin:10,style:'brand',v:2,slogan:'אוצריא מאגר תורני חינמי, רחב ומהיר לשימוש בכל מקום.',bg:'light',bgColor:'#f6ede5',showClock:false,showVerse:true,quotesLib:true,quiet:false,quietFrom:'12:00',quietTo:'13:30'};
+var VERSION='2.3.0';
+var DEFAULTS={enabled:true,keepAwake:true,onlyInBook:true,idleMin:2,runMin:10,style:'brand',v:2,slogan:'אוצריא מאגר תורני חינמי, רחב ומהיר לשימוש בכל מקום.',bg:'light',bgColor:'#f6ede5',showClock:false,showVerse:true,quotesLib:true,quiet:false,quietFrom:'12:00',quietTo:'13:30',myQuotes:'',myOnly:false};
 var STYLES=[['brand','ספר וסלוגן','כמו באתר אוצריא','bk'],['splash','ספר נפתח','מקומות משתנים','bk'],['float','ספר צף','מרחף על המסך','bk'],['bubbles','בועות אוצריא','בועות עם הספר','bk'],['quotes','ציטוטים','עם קישור למקור','"'],['bookq','ספר וציטוטים','ספר פתוח ומתחתיו ציטוט','bk'],['mix','מתחלף','בכל פעם סגנון אחר','bk']];
 var QUOTES=[
  {t:'וידוע לחכמי האמת שיש מלאך א\' נקרא ש"ד והוא שומר דפין על מי שמניח ספר פתוח ויוצא שמשכח תלמודו',src:'ש"ך יורה דעה רעז, ס"ק א',refs:['שפתי כהן יורה דעה רעז','ש"ך יורה דעה רעז']},
@@ -64,6 +64,7 @@ var SRC_PC={t:'מסך מחשב – סעיף י"ד בקובץ',
  ],
  refs:[['ש"ך יו"ד רעז – לפתיחה בספרייה',['שפתי כהן יורה דעה רעז','ש"ך יורה דעה רעז']],['שולחן ערוך יו"ד רעז',['שולחן ערוך יורה דעה רעז']]]};
 var LOG=[
+ ['2.3.0',['המשפטים שלי: אפשר לכתוב משפטי חכמה, עידוד ופתגמים (שורה לכל משפט, ומקור אחרי |), והם מוצגים עם הציטוטים; אפשרות להציג רק אותם']],
  ['2.2.0',['סגנון חדש "מתחלף": בכל הפעלה סגנון אחר','כפתור הגדרות (⚙) בפינת שומר המסך','בסגנונות הציטוטים תזוזת העכבר לא סוגרת, כדי שאפשר יהיה ללחוץ על הקישור ולפתוח את המקור בספרייה; לחיצה או מקש — חזרה ללימוד']],
  ['2.1.0',['לא קופץ באמצע כתיבה או גלילה: כשהגשר "אחת שאלתי" מותקן, נבדק הזמן מאז הפעולה האחרונה במחשב כולו (מקלדת, עכבר, גלילה). בלי הגשר — כמו קודם, לפי השינויים בקורא','בסיום חוזרים לכרטיסייה שהייתה פתוחה, ולא לזו שלפניה']],
  ['2.0.1',['מספר גרסה גבוה מ-2.0.0 שהופץ בהתקנת אחת שאלתי, כדי שכל המשתמשים יקבלו עדכונים מהחנות. התוכן זהה ל-1.7.0']],
@@ -111,12 +112,12 @@ function readUI(){
   st.enabled=$('enabled').checked;st.keepAwake=$('keepAwake').checked;st.onlyInBook=$('onlyInBook').checked;
   st.idleMin=Math.min(240,Math.max(1,parseInt($('idleMin').value)||DEFAULTS.idleMin));
   st.runMin=Math.min(240,Math.max(1,parseInt($('runMin').value)||DEFAULTS.runMin));
-  st.slogan=$('slogan').value.trim();st.bg=$('bg').value;st.bgColor=$('bgColor').value;st.showClock=$('showClock').checked;st.showVerse=$('showVerse').checked;st.quotesLib=$('quotesLib').checked;st.quiet=$('quiet').checked;st.quietFrom=$('quietFrom').value||'12:00';st.quietTo=$('quietTo').value||'13:30';
+  st.slogan=$('slogan').value.trim();st.bg=$('bg').value;st.bgColor=$('bgColor').value;st.showClock=$('showClock').checked;st.showVerse=$('showVerse').checked;st.quotesLib=$('quotesLib').checked;st.myQuotes=$('myQuotes').value;st.myOnly=$('myOnly').checked;st.quiet=$('quiet').checked;st.quietFrom=$('quietFrom').value||'12:00';st.quietTo=$('quietTo').value||'13:30';
   var r=document.querySelector('input[name=style]:checked');if(r)st.style=r.value;
 }
 function fillUI(){
   $('enabled').checked=!!st.enabled;$('keepAwake').checked=!!st.keepAwake;$('onlyInBook').checked=!!st.onlyInBook;
-  $('idleMin').value=st.idleMin;$('runMin').value=st.runMin;$('slogan').value=st.slogan||'';$('showClock').checked=!!st.showClock;$('showVerse').checked=!!st.showVerse;$('quotesLib').checked=!!st.quotesLib;$('quiet').checked=!!st.quiet;$('quietFrom').value=st.quietFrom;$('quietTo').value=st.quietTo;$('bg').value=st.bg;$('bgColor').value=st.bgColor;$('bgColor').style.display=st.bg==='custom'?'':'none';
+  $('idleMin').value=st.idleMin;$('runMin').value=st.runMin;$('slogan').value=st.slogan||'';$('showClock').checked=!!st.showClock;$('showVerse').checked=!!st.showVerse;$('quotesLib').checked=!!st.quotesLib;$('myQuotes').value=st.myQuotes||'';$('myOnly').checked=!!st.myOnly;$('quiet').checked=!!st.quiet;$('quietFrom').value=st.quietFrom;$('quietTo').value=st.quietTo;$('bg').value=st.bg;$('bgColor').value=st.bgColor;$('bgColor').style.display=st.bg==='custom'?'':'none';
   document.querySelectorAll('.sty').forEach(function(l){var i=l.querySelector('input');i.checked=(i.value===st.style);l.classList.toggle('sel',i.checked)});
 }
 function commit(){readUI();$('bgColor').style.display=st.bg==='custom'?'':'none';document.querySelectorAll('.sty').forEach(function(l){l.classList.toggle('sel',l.querySelector('input').checked)});save();armIdle()}
@@ -277,11 +278,13 @@ async function libQuote(){
 /* 1.7.0: בלי קטעים אקראיים מהספרייה (יצאו חלקי פסוקים, סימונים ותרגומים לאנגלית) — רק רשימה נבחרת של פסוקים ומאמרי חז"ל
    על לימוד התורה וניצול הזמן. quotesLib = להוסיף לרשימה הבסיסית את הרשימה המורחבת; showVerse=false מוריד את ציטוט הש"ך */
 var BASEQ=5;
-function quoteList(){var l=st.quotesLib?QUOTES:QUOTES.slice(0,BASEQ);return st.showVerse===false?l.slice(1):l}
+/* 2.3.0 (#429): המשפטים שלי — שורה לכל משפט, מקור אחרי | ; "רק המשפטים שלי" מציג רק אותם */
+function myQuotes(){return String(st.myQuotes||'').split(/\n+/).map(function(x){x=x.trim();if(!x)return null;var i=x.lastIndexOf('|');return i>0?{t:x.slice(0,i).trim(),src:x.slice(i+1).trim(),refs:[x.slice(i+1).trim()],mine:1}:{t:x,src:'',refs:[],mine:1}}).filter(Boolean)}
+function quoteList(){var my=myQuotes();if(st.myOnly&&my.length)return my;var l=st.quotesLib?QUOTES:QUOTES.slice(0,BASEQ);l=st.showVerse===false?l.slice(1):l;return my.length?l.concat(my):l}
 async function showQuote(){
   var L=quoteList(),q=L[qi%L.length];qi++;
   var box=$('ssQuote');box.style.opacity=0;
-  setTimeout(function(){$('ssText').textContent=q.t;var a=$('ssLink');a.textContent=q.src+' ← לפתיחה בספר';
+  setTimeout(function(){$('ssText').textContent=q.t;var a=$('ssLink');a.textContent=q.src?(q.refs.length?q.src+' ← לפתיחה בספר':q.src):'';a.style.display=q.src?'':'none';
     a.onclick=function(ev){ev.stopPropagation();auto=false;stop(true);openRefs(q.refs)};box.style.opacity=1},600);
 }
 function runQuotes(){qi=Math.floor(Math.random()*quoteList().length);showQuote();clearInterval(quoteTimer);quoteTimer=setInterval(showQuote,14000)}
@@ -312,7 +315,7 @@ $('mClose').onclick=function(){$('modal').style.display='none'};
 $('topQuote').onclick=function(){openRefs(QUOTES[0].refs)};
 /* ---- אתחול ---- */
 buildStyles();buildSources();buildLog();$('ver').textContent='גרסה '+VERSION;
-['enabled','keepAwake','onlyInBook','showClock','showVerse','quotesLib','quiet','quietFrom','quietTo'].forEach(function(i){$(i).onchange=commit});
+['enabled','keepAwake','onlyInBook','showClock','showVerse','quotesLib','quiet','quietFrom','quietTo','myQuotes','myOnly'].forEach(function(i){$(i).onchange=commit});
 ['idleMin','runMin'].forEach(function(i){$(i).onchange=commit});$('slogan').onchange=commit;$('bg').onchange=commit;$('bgColor').oninput=commit;
 $('preview').onclick=function(){readUI();save();start(false)};
 $('fbOpen').onclick=openFb;$('fbClose').onclick=function(){$('fb').style.display='none'};$('fbSend').onclick=sendFb;
