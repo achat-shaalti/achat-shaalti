@@ -36,7 +36,10 @@ async function tick(){
     var si=await sysIdle();if(si!=null&&si<st.idleMin*60000){last=Math.max(last,Date.now()-si);return}
     if(Date.now()-Math.max(last,dis)<st.idleMin*60000)return;
     if(st.onlyInBook&&!(d&&d.currentType))return;   /* באמצע חיפוש/כלי אחר – לא מפריעים */
-    var ret=null;if(d&&d.openTabs){for(var i=0;i<d.openTabs.length;i++){var t=d.openTabs[i];if(!t.isSelf&&t.id===d.currentId&&(t.currentRef===d.currentRef||t.index===d.currentIndex)){ret={i:i,id:t.id};break}}}
+    /* 2.3.1 (#436): הכרטיסייה הפעילה נשמרת לפי המזהה בלבד. עד עכשיו נדרשה גם התאמה של המקום בספר,
+       וכשהיא נכשלה לא נשמר כלום, ובסגירה אוצריא עברה לכרטיסייה השכנה. גיבוי: לפי המיקום ברשימה */
+    var ret=null;if(d&&d.openTabs){var tb=d.openTabs;for(var i=0;i<tb.length;i++){if(!tb[i].isSelf&&tb[i].id!=null&&tb[i].id===d.currentId){ret={i:i,id:tb[i].id};break}}
+      if(!ret&&typeof d.currentIndex==='number'&&tb[d.currentIndex]&&!tb[d.currentIndex].isSelf)ret={i:d.currentIndex,id:tb[d.currentIndex].id}}
     await call('storage.set',{key:'ss_return',value:ret});
     shownAt=Date.now();
     var r=await call('plugin.openSelf',{param:{screensaver:true}});

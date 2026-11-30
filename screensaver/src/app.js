@@ -1,7 +1,7 @@
 /* שומר מסך לאוצריא – חד בדרא – v1.3.0 */
 (function(){
 'use strict';
-var VERSION='2.3.0';
+var VERSION='2.3.1';
 var DEFAULTS={enabled:true,keepAwake:true,onlyInBook:true,idleMin:2,runMin:10,style:'brand',v:2,slogan:'אוצריא מאגר תורני חינמי, רחב ומהיר לשימוש בכל מקום.',bg:'light',bgColor:'#f6ede5',showClock:false,showVerse:true,quotesLib:true,quiet:false,quietFrom:'12:00',quietTo:'13:30',myQuotes:'',myOnly:false};
 var STYLES=[['brand','ספר וסלוגן','כמו באתר אוצריא','bk'],['splash','ספר נפתח','מקומות משתנים','bk'],['float','ספר צף','מרחף על המסך','bk'],['bubbles','בועות אוצריא','בועות עם הספר','bk'],['quotes','ציטוטים','עם קישור למקור','"'],['bookq','ספר וציטוטים','ספר פתוח ומתחתיו ציטוט','bk'],['mix','מתחלף','בכל פעם סגנון אחר','bk']];
 var QUOTES=[
@@ -64,7 +64,8 @@ var SRC_PC={t:'מסך מחשב – סעיף י"ד בקובץ',
  ],
  refs:[['ש"ך יו"ד רעז – לפתיחה בספרייה',['שפתי כהן יורה דעה רעז','ש"ך יורה דעה רעז']],['שולחן ערוך יו"ד רעז',['שולחן ערוך יורה דעה רעז']]]};
 var LOG=[
- ['2.3.0',['המשפטים שלי: אפשר לכתוב משפטי חכמה, עידוד ופתגמים (שורה לכל משפט, ומקור אחרי |), והם מוצגים עם הציטוטים; אפשרות להציג רק אותם']],
+ ['2.3.1',['כשמשומר המסך חוזרים — חוזרים לכרטיסייה שבה למדתם, ולא לכרטיסייה האחרונה ברשימה (לפי בקשה בגיטהאב #436)','ביומן השינויים מצוין מעכשיו כשתיקון נעשה לפי בקשה, עם מספר הבקשה בגיטהאב (לפי בקשה #435)']],
+ ['2.3.0',['המשפטים שלי: אפשר לכתוב משפטי חכמה, עידוד ופתגמים (שורה לכל משפט, ומקור אחרי |), והם מוצגים עם הציטוטים; אפשרות להציג רק אותם (לפי בקשה #429)']],
  ['2.2.0',['סגנון חדש "מתחלף": בכל הפעלה סגנון אחר','כפתור הגדרות (⚙) בפינת שומר המסך','בסגנונות הציטוטים תזוזת העכבר לא סוגרת, כדי שאפשר יהיה ללחוץ על הקישור ולפתוח את המקור בספרייה; לחיצה או מקש — חזרה ללימוד']],
  ['2.1.0',['לא קופץ באמצע כתיבה או גלילה: כשהגשר "אחת שאלתי" מותקן, נבדק הזמן מאז הפעולה האחרונה במחשב כולו (מקלדת, עכבר, גלילה). בלי הגשר — כמו קודם, לפי השינויים בקורא','בסיום חוזרים לכרטיסייה שהייתה פתוחה, ולא לזו שלפניה']],
  ['2.0.1',['מספר גרסה גבוה מ-2.0.0 שהופץ בהתקנת אחת שאלתי, כדי שכל המשתמשים יקבלו עדכונים מהחנות. התוכן זהה ל-1.7.0']],
@@ -217,9 +218,13 @@ function stop(rearm){
 async function closeSelf(){
   try{var r=await call('reader.getCurrentState');var t=r&&r.data&&r.data.openTabs;if(!t)return;
     var ret=null;try{var g=await call('storage.get',{key:'ss_return'});ret=g&&g.success?g.data:null}catch(e){}
-    for(var i=0;i<t.length;i++)if(t[i].isSelf){await call('reader.closeTab',{index:i});break}
-    /* 2.1.0: חוזרים לכרטיסייה שהייתה פעילה לפני שומר המסך (ולא לזו שלפני כרטיסיית התוסף) */
-    if(ret){var r2=await call('reader.getCurrentState'),t2=r2&&r2.data&&r2.data.openTabs;if(t2)for(var k=0;k<t2.length;k++)if(t2[k].id===ret.id&&!t2[k].isSelf){if(k!==r2.data.openTabs.findIndex(function(x){return x.id===r2.data.currentId}))await call('reader.activateTab',{index:k});break}}
+    var selfIdx=-1;for(var i=0;i<t.length;i++)if(t[i].isSelf){selfIdx=i;await call('reader.closeTab',{index:i});break}
+    /* 2.1.0: חוזרים לכרטיסייה שהייתה פעילה לפני שומר המסך (ולא לזו שלפני כרטיסיית התוסף).
+       2.3.1 (#436): אם המזהה לא נמצא — לפי המיקום שנשמר, בתיקון לכרטיסייה שנסגרה; ומפעילים תמיד */
+    if(ret){var r2=await call('reader.getCurrentState'),t2=r2&&r2.data&&r2.data.openTabs;if(t2){
+      var k=-1;for(var j=0;j<t2.length;j++)if(ret.id!=null&&t2[j].id===ret.id&&!t2[j].isSelf){k=j;break}
+      if(k<0&&typeof ret.i==='number'){var gi=(selfIdx>=0&&selfIdx<ret.i)?ret.i-1:ret.i;if(t2[gi]&&!t2[gi].isSelf)k=gi}
+      if(k>=0)await call('reader.activateTab',{index:k})}}
   }catch(e){}
 }
 function activity(e){
