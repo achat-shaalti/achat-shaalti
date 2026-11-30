@@ -220,7 +220,7 @@ public static class Programs
                     if (p == null) return true;
                 }
                 if (p == null) return true;
-                try { foreach (var e in list) if (!running.Contains(e.Id) && MatchesList(p, new[] { e })) running.Add(e.Id); }
+                try { foreach (var e in list) if (!running.Contains(e.Id) && OwnsWindow(p, e, list)) running.Add(e.Id); }
                 catch { }
                 return true;
             }, IntPtr.Zero);
@@ -439,7 +439,7 @@ public static class Programs
         {
             try
             {
-                if (p.SessionId != session || IsOwnOrBlocked(p) || !MatchesList(p, new[] { e })) { p.Dispose(); continue; }
+                if (p.SessionId != session || IsOwnOrBlocked(p) || !OwnsWindow(p, e)) { p.Dispose(); continue; }
                 n++;
                 var proc = p;
                 SafeTask.Run(() =>
@@ -467,7 +467,7 @@ public static class Programs
                 {
                     using var p = Process.GetProcessById((int)pid);
                     if (p.SessionId != session || IsOwnOrBlocked(p)) return true;
-                    if (MatchesList(p, new[] { e })) { found = h; return false; }
+                    if (OwnsWindow(p, e)) { found = h; return false; }
                 }
                 catch { }
                 return true;
@@ -495,7 +495,7 @@ public static class Programs
                 {
                     using var p = Process.GetProcessById((int)pid);
                     if (p.SessionId != session || IsOwnOrBlocked(p)) return true;
-                    if (MatchesList(p, new[] { e })) found.Add((h, WindowTitle(h)));
+                    if (OwnsWindow(p, e)) found.Add((h, WindowTitle(h)));
                 }
                 catch { }
                 return true;
@@ -1071,6 +1071,33 @@ public static class Programs
     }
 
     /// <summary>
+    /// #433: יישומי Office יושבים כולם באותה תיקייה (Office16), ולכן התאמת "תהליך עזר באותה תיקייה" הפכה כל אחד מהם
+    /// לחלון של האחרים: Outlook פתוח נראה כמו Word ו-Excel פתוחים, "העבר לחזית" הביא את Outlook, ו-Word לא נפתח.
+    /// לזיהוי החלון של תוכנה לא מקבלים יישום ראשי אחר (מהרשימה או מיישומי Office המוכרים) רק בגלל התיקייה.
+    /// האכיפה בזמן נעילה (MatchesList על כל הרשימה) לא משתנה.
+    /// </summary>
+    private static readonly HashSet<string> SuiteMainApps = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "winword", "excel", "powerpnt", "outlook", "msaccess", "mspub", "onenote", "visio", "winproj", "lync", "olk"
+    };
+
+    private static bool OwnsWindow(Process p, Entry e, IEnumerable<Entry> others = null)
+    {
+        string exe = null;
+        try { exe = p.MainModule?.FileName; } catch { /* תהליך מוגבה או ללא גישה */ }
+        if (string.IsNullOrEmpty(exe)) return false;
+        if (!string.Equals(exe, e.Path, StringComparison.OrdinalIgnoreCase))
+        {
+            string stem = System.IO.Path.GetFileNameWithoutExtension(exe);
+            bool named = ProcNames(e).Contains(stem.ToLowerInvariant());
+            bool otherMain = SuiteMainApps.Contains(stem) ||
+                             (others != null && others.Any(o => !ReferenceEquals(o, e) && string.Equals(o.Path, exe, StringComparison.OrdinalIgnoreCase)));
+            if (!named && otherMain) return false;
+        }
+        return MatchesList(p, new[] { e });
+    }
+
+    /// <summary>
     /// האם התהליך הוא תוכנה מהרשימה. [w3] לא לפי שם תהליך בלבד: נדרש נתיב קובץ ההפעלה, והוא חייב להתאים לרשומה
     /// (נתיב מלא + נעיצת מפרסם/SHA-256, או מיקום קבוע לא-כתיב); תהליכי עזר — רק במיקום כזה או חתומים באותו מפרסם.
     /// תהליך שאין גישה לנתיב שלו (מוגבה) אינו תואם (fail-closed).
@@ -1217,7 +1244,7 @@ public static class Programs
             {
                 using var p = Process.GetProcessById((int)pid);
                 if (p.SessionId != session || IsOwnOrBlocked(p)) return true;
-                if (MatchesList(p, new[] { e }) || (StartedAfterLaunch(p) && (IsNewAfterLaunch(p) || IsLaunchedTree((int)pid))))
+                if (OwnsWindow(p, e) || (StartedAfterLaunch(p) && (IsNewAfterLaunch(p) || IsLaunchedTree((int)pid))))
                 {
                     found = h;
                     return false;
