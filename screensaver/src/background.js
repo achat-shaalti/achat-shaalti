@@ -1,4 +1,5 @@
-/* שומר מסך – מנוע רקע – חד בדרא – v2.1.0
+/* שומר מסך – מנוע רקע – חד בדרא – v2.3.2
+   2.3.2: בקשת פתיחה נרשמת ב-ss_req; הדף מתעלם מפתיחה משוחזרת (#446).
    2.1.0: זמן חוסר פעילות של Windows דרך הגשר (הקלדה וגלילה בכל מקום), ובסיום חוזרים לכרטיסייה שהייתה פעילה.
    פעילות נקבעת לפי אירועי הקורא וגם לפי שינוי במצב הקורא (ספר, מיקום, כרטיסיות).
    שומר המסך נפתח רק אחרי הזמן שהוגדר ללא שום שינוי, ואם הוגדר – רק כשספר פתוח. */
@@ -41,7 +42,7 @@ async function tick(){
     var ret=null;if(d&&d.openTabs){var tb=d.openTabs;for(var i=0;i<tb.length;i++){if(!tb[i].isSelf&&tb[i].id!=null&&tb[i].id===d.currentId){ret={i:i,id:tb[i].id};break}}
       if(!ret&&typeof d.currentIndex==='number'&&tb[d.currentIndex]&&!tb[d.currentIndex].isSelf)ret={i:d.currentIndex,id:tb[d.currentIndex].id}}
     await call('storage.set',{key:'ss_return',value:ret});
-    shownAt=Date.now();
+    shownAt=Date.now();await call('storage.set',{key:'ss_req',value:shownAt});   /* 2.3.2 (#446) */
     var r=await call('plugin.openSelf',{param:{screensaver:true}});
     if(!(r&&r.success&&r.data)){shownAt=0;last=Date.now()}
   }catch(e){}

@@ -1,7 +1,7 @@
 /* שומר מסך לאוצריא – חד בדרא – v1.3.0 */
 (function(){
 'use strict';
-var VERSION='2.3.1';
+var VERSION='2.3.2';
 var DEFAULTS={enabled:true,keepAwake:true,onlyInBook:true,idleMin:2,runMin:10,style:'brand',v:2,slogan:'אוצריא מאגר תורני חינמי, רחב ומהיר לשימוש בכל מקום.',bg:'light',bgColor:'#f6ede5',showClock:false,showVerse:true,quotesLib:true,quiet:false,quietFrom:'12:00',quietTo:'13:30',myQuotes:'',myOnly:false};
 var STYLES=[['brand','ספר וסלוגן','כמו באתר אוצריא','bk'],['splash','ספר נפתח','מקומות משתנים','bk'],['float','ספר צף','מרחף על המסך','bk'],['bubbles','בועות אוצריא','בועות עם הספר','bk'],['quotes','ציטוטים','עם קישור למקור','"'],['bookq','ספר וציטוטים','ספר פתוח ומתחתיו ציטוט','bk'],['mix','מתחלף','בכל פעם סגנון אחר','bk']];
 var QUOTES=[
@@ -64,6 +64,7 @@ var SRC_PC={t:'מסך מחשב – סעיף י"ד בקובץ',
  ],
  refs:[['ש"ך יו"ד רעז – לפתיחה בספרייה',['שפתי כהן יורה דעה רעז','ש"ך יורה דעה רעז']],['שולחן ערוך יו"ד רעז',['שולחן ערוך יורה דעה רעז']]]};
 var LOG=[
+ ['2.3.2',['בפתיחת אוצריא שומר המסך כבר לא קופץ מעצמו (גם לא מיד אחרי שסוגרים אותו) — הוא נפתח רק אחרי זמן ההמתנה שהוגדר (לפי דיווח https://github.com/achat-shaalti/achat-shaalti/issues/446)']],
  ['2.3.1',['כשמשומר המסך חוזרים — חוזרים לכרטיסייה שבה למדתם, ולא לכרטיסייה האחרונה ברשימה (לפי בקשה בגיטהאב #436)','ביומן השינויים מצוין מעכשיו כשתיקון נעשה לפי בקשה, עם מספר הבקשה בגיטהאב (לפי בקשה #435)']],
  ['2.3.0',['המשפטים שלי: אפשר לכתוב משפטי חכמה, עידוד ופתגמים (שורה לכל משפט, ומקור אחרי |), והם מוצגים עם הציטוטים; אפשרות להציג רק אותם (לפי בקשה #429)']],
  ['2.2.0',['סגנון חדש "מתחלף": בכל הפעלה סגנון אחר','כפתור הגדרות (⚙) בפינת שומר המסך','בסגנונות הציטוטים תזוזת העכבר לא סוגרת, כדי שאפשר יהיה ללחוץ על הקישור ולפתוח את המקור בספרייה; לחיצה או מקש — חזרה ללימוד']],
@@ -326,7 +327,13 @@ $('preview').onclick=function(){readUI();save();start(false)};
 $('fbOpen').onclick=openFb;$('fbClose').onclick=function(){$('fb').style.display='none'};$('fbSend').onclick=sendFb;
 load().then(function(){fillUI();armIdle()});
 try{
-  Otzaria.on('plugin.page_opened',function(d){if(d&&d.param&&d.param.screensaver){if(inQuiet())return;paused=false;load().then(function(){fillUI();setTimeout(function(){start(true)},250)})}});
+  /* 2.3.2 (#446): אוצריא משחזרת בפתיחה את כרטיסיית התוסף עם הפרמטר האחרון (screensaver:true), ושומר המסך קפץ שוב ושוב.
+     מפעילים רק בבקשה טרייה מהרקע (ss_req, עד 20 שניות), פעם אחת */
+  Otzaria.on('plugin.page_opened',async function(d){if(d&&d.param&&d.param.screensaver){if(inQuiet())return;paused=false;
+    var q=0;try{var g=await call('storage.get',{key:'ss_req'});q=(g&&g.success&&g.data)||0}catch(e){}
+    call('storage.set',{key:'ss_req',value:0});
+    if(!q||Date.now()-q>20000){load().then(function(){fillUI();armIdle()});return}
+    load().then(function(){fillUI();setTimeout(function(){start(true)},250)})}});
   Otzaria.on('plugin.suspended',function(){paused=true;clearTimeout(idleTimer);if(active){auto=false;stop(false)}});
   Otzaria.on('plugin.resumed',function(){paused=false;load().then(function(){fillUI();armIdle()})});
 }catch(e){}
