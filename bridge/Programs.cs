@@ -347,6 +347,18 @@ public static class Programs
     // מפעילים במקומו לפי PackageFamilyName (hash המפרסם של Microsoft קבוע ולא ניתן לזיוף)
     internal const string SnipPfnPath = @"shell:AppsFolder\Microsoft.ScreenSketch_8wekyb3d8bbwe!App";
 
+    // #440: "נגן המדיה" החדש של Windows 11 (אפליקציית חנות Microsoft.ZuneMusic) — אין לו exe שאפשר לאתר,
+    // מפעילים לפי PackageFamilyName (hash מפרסם Microsoft קבוע), כמו כלי החיתוך
+    internal const string MediaPlayerPfnPath = @"shell:AppsFolder\Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic";
+    internal const string MediaPlayerProcs = "Microsoft.Media.Player, Music.UI, ApplicationFrameHost";
+
+    /// <summary>חבילת חנות מותקנת למשתמש הנוכחי (תיקיית הנתונים שלה קיימת ב-%LOCALAPPDATA%\Packages)</summary>
+    internal static bool StorePackageInstalled(string pfn)
+    {
+        try { return Directory.Exists(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Packages", pfn)); }
+        catch { return false; }
+    }
+
     internal static bool IsSnipAlias(string path)
     {
         if (string.IsNullOrEmpty(path)) return false;
@@ -542,6 +554,7 @@ public static class Programs
         var procs = new List<string>();
         string procsRaw = b.Str("procs") ?? "";
         if (path == SnipPfnPath && string.IsNullOrWhiteSpace(procsRaw)) procsRaw = "SnippingTool, ScreenClippingHost, ScreenSketch";
+        if (path == MediaPlayerPfnPath && string.IsNullOrWhiteSpace(procsRaw)) procsRaw = MediaPlayerProcs;
         foreach (string p in procsRaw.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
         {
             string n = System.IO.Path.GetFileNameWithoutExtension(p.Trim());
@@ -661,7 +674,12 @@ public static class Programs
             ("מקלדת על המסך", new[] { "osk" }, new[] { System.IO.Path.Combine(sys32, "osk.exe") }),
             ("זכוכית מגדלת", new[] { "Magnify" }, new[] { System.IO.Path.Combine(sys32, "Magnify.exe") }),
             ("מקליט קול", new[] { "SoundRec", "VoiceRecorder" }, new[] { System.IO.Path.Combine(winApps, "SoundRec.exe") }),
+            // #440: נגן Windows Media הקלאסי (אם עדיין מותקן)
+            ("נגן Windows Media (קלאסי)", new[] { "wmplayer" }, new[] { System.IO.Path.Combine(pf, "Windows Media Player", "wmplayer.exe"), System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Windows Media Player", "wmplayer.exe") }),
         };
+        // #440: נגן המדיה החדש (אפליקציית חנות) — מוצע כאפליקציית חבילה כשהחבילה מותקנת
+        if (StorePackageInstalled("Microsoft.ZuneMusic_8wekyb3d8bbwe"))
+            yield return ("נגן המדיה (Windows)", MediaPlayerPfnPath, MediaPlayerProcs.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries));
         foreach (var u in list)
         {
             string hit = u.candidates.FirstOrDefault(ExeExists);
