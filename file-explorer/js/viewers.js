@@ -401,6 +401,24 @@
       m.textContent = FX.t('הפורמט אינו נתמך בנגן הפנימי.') + (prov.caps.open ? ' ' + FX.t('אפשר לפתוח אותו ביישום (הכפתור למעלה).') : '');
     });
     el.src = url;
+    /* 4.1.4 (#441): אוצריא משהה את הכרטיסייה כשעוברים לחלון/כרטיסייה אחרת, ואיתה את הנגן. כשחוזרים —
+       ממשיכים מאותה נקודה, אם הנגן ניגן ולא נעצר ביד. להשמעה ברקע: "פתיחה ביישום" (נגן של Windows). */
+    var wasPlaying = false, userPaused = false;
+    el.addEventListener('pause', function () { if (!document.hidden) userPaused = true; });
+    el.addEventListener('play', function () { userPaused = false; });
+    function onVis() {
+      if (!el.isConnected) { document.removeEventListener('visibilitychange', onVis); return; }
+      if (document.hidden) wasPlaying = !el.paused || wasPlaying;
+      else if (wasPlaying && !userPaused && el.paused) { wasPlaying = false; var p = el.play(); if (p && p.catch) p.catch(function () { }); }
+    }
+    document.addEventListener('visibilitychange', onVis);
+    var prevCleanup = st.cleanup;
+    st.cleanup = function () { document.removeEventListener('visibilitychange', onVis); if (prevCleanup) prevCleanup(); };
+    if (kind !== 'video' && prov.caps.open) {
+      var hint = document.createElement('p'); hint.className = 'muted small';
+      hint.textContent = FX.t('כשעוברים לכרטיסייה אחרת באוצריא ההשמעה נעצרת וממשיכה כשחוזרים. להשמעה ברקע — פתיחה ביישום (הכפתור למעלה).');
+      st.body.querySelector('.fx-media').appendChild(hint);
+    }
   };
 
   /* ---------- עזרי zip / XML ---------- */
