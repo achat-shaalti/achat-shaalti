@@ -4,6 +4,8 @@
   var SS = (window.SS = window.SS || {});
   var ui = SS.ui;
   SS.sections = SS.sections || [];
+  /* 4.1.4 (#458): טאב בלי load (גיבוי ושחזור) הפיל את הדף — ״s.load is not a function״ */
+  function secLoad(s, b) { return (s && typeof s.load === 'function') ? s.load(b) : undefined; }
   SS.VERSION = '1.0.6';
   SS.BRIDGE_URL = 'https://github.com/achat-shaalti/achat-shaalti/releases/latest';
 
@@ -230,7 +232,7 @@
     if (v.wrap.parentNode !== main) main.appendChild(v.wrap);
     v.wrap.hidden = false;
     main.scrollTop = 0;
-    if (Date.now() - v.at > 5 * 60 * 1000) { v.at = Date.now(); s.load(v.body); }
+    if (Date.now() - v.at > 5 * 60 * 1000) { v.at = Date.now(); secLoad(s, v.body); }
     try { localStorage.setItem('ss.section', s.id); } catch (e) { /* ignore */ }
     /* SDK 0.9.98.1: מצב לשחזור — אוצריא יכולה לפנות כרטיסייה ולטעון אותה מחדש באותו מסך */
     try { if (window.Otzaria) window.Otzaria.call('plugin.setRestoreState', { state: { schemaVersion: 1, section: s.id } }).catch(function () {}); } catch (e) { /* מארח ישן */ }
@@ -249,12 +251,12 @@
     wrap.querySelector('[data-act=refresh]').addEventListener('click', function () {
       var btn = this;
       btn.classList.add('spinning'); v.at = Date.now();
-      Promise.resolve(s.load(body)).finally(function () { btn.classList.remove('spinning'); });
+      Promise.resolve(secLoad(s, body)).finally(function () { btn.classList.remove('spinning'); });
     });
     wrap.hidden = true;
     document.getElementById('content').appendChild(wrap);
-    s.mount(body);
-    v.loading = Promise.resolve(s.load(body)).catch(function () {});
+    if (typeof s.mount === 'function') s.mount(body);
+    v.loading = Promise.resolve(secLoad(s, body)).catch(function () {});
     return v;
   }
   /* טעינה מראש ברקע של כל הטאבים בזה אחר זה (לא במקביל — לא להעמיס על הגשר) */
@@ -528,7 +530,7 @@
       if (!state.connected) { connect(); return; }
       var s = sectionById(state.current);
       var body = document.querySelector('.section-body');
-      if (s && body) s.load(body);
+      if (s && body) secLoad(s, body);
       SS.bridge.probe().then(function (h) { setStatus(!!h); if (!h) showOffline(); });
     });
     connect();

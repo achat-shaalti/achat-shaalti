@@ -5,6 +5,10 @@
 
 ---
 
+## הגדרות מערכת 4.1.4 — 16.12.2026
+- [#458](https://github.com/achat-shaalti/achat-shaalti/issues/458): קריסה בפתיחת ״גיבוי ושחזור״ מחיפוש ההגדרות (״s.load is not a function״) — טאב בלי טעינה כבר לא מפיל את הדף.
+- [#457](https://github.com/achat-shaalti/achat-shaalti/issues/457): ״כל הזכויות שמורות״ בלשונית אודות.
+
 ## v1.0.11 — נגן המדיה של Windows, תיקוני Office ונגן השמע
 - [#440](https://github.com/achat-shaalti/achat-shaalti/issues/440): **נגן המדיה** החדש של Windows 11 (אפליקציית חנות) מופיע עכשיו ברשימת הכלים שאפשר להתיר בהגדרות מערכת ← תוכנות, ומופעל לפי מזהה החבילה של Microsoft, כמו כלי החיתוך. גם נגן Windows Media הקלאסי מזוהה כשהוא מותקן.
 - סייר קבצים 4.1.4: נגן השמע ממשיך מאותה נקודה כשחוזרים לכרטיסייה; רמז להשמעה ברקע דרך "פתיחה ביישום" ([#441](https://github.com/achat-shaalti/achat-shaalti/issues/441)).
