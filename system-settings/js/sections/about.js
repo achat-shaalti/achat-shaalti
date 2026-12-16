@@ -14,6 +14,7 @@
         '<div class="card about-hero"><div class="about-ic">' + ui.icon('computer') + '</div><div>' +
         '<img src="icon/brand.svg" alt="אחת שאלתי" width="144" height="144" style="display:block;margin:0 auto 12px">' +
         '<h3>הגדרות מערכת</h3><p class="muted">גרסה ' + ui.esc(SS.VERSION) + ' · מאת חד בדרא, יאיר דניאל</p>' +
+        '<p class="muted small">© כל הזכויות שמורות — הגדרות מערכת, תוסף לאוצריא מאת חד בדרא ויאיר דניאל.</p>' +
         '<p>כל הגדרות המחשב מתוך אוצריא: מסך, שמע, חשמל, שעה ותאריך, מקלדת, עכבר, מדפסות, USB, בלוטות׳ ורשת — ומצב נעילה שהופך את המחשב לעמדת לימוד באוצריא ובתוכנות הלימוד בלבד.</p></div></div>' +
         '<div class="card"><div class="card-title">מראה</div>' + (ui.themePickerHtml ? ui.themePickerHtml() : '') + '</div>' +
         '<div class="card"><div class="card-title">דיווחים</div>' + (window.Feedback && window.Feedback.crashToggleHtml ? window.Feedback.crashToggleHtml() : '') + '</div>' +
