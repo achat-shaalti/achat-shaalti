@@ -49,8 +49,8 @@ Source: "{#ExePath}"; DestDir: "{app}"; DestName: "OtzariaBridge.exe"; Flags: ig
 Name: "screensaver"; Description: "להתקין גם את התוסף ""שומר מסך"" של חד בדרא (לא חובה) — שומר מסך ללימוד בצבעי אוצריא"
 
 [Run]
-Filename: "{app}\OtzariaBridge.exe"; Parameters: "--install --quiet --with-screensaver"; Tasks: screensaver; StatusMsg: "מגדיר הפעלה אוטומטית ומתקין את התוספים באוצריא..."; Flags: waituntilterminated runhidden
-Filename: "{app}\OtzariaBridge.exe"; Parameters: "--install --quiet"; Tasks: not screensaver; StatusMsg: "מגדיר הפעלה אוטומטית ומתקין את התוספים באוצריא..."; Flags: waituntilterminated runhidden
+Filename: "{app}\OtzariaBridge.exe"; Parameters: "--install --quiet --with-screensaver {code:ExtraArg}"; Tasks: screensaver; StatusMsg: "מגדיר הפעלה אוטומטית ומתקין את התוספים באוצריא..."; Flags: waituntilterminated runhidden
+Filename: "{app}\OtzariaBridge.exe"; Parameters: "--install --quiet {code:ExtraArg}"; Tasks: not screensaver; StatusMsg: "מגדיר הפעלה אוטומטית ומתקין את התוספים באוצריא..."; Flags: waituntilterminated runhidden
 
 [Code]
 // ---- אישור בפועל שהתוספים הותקנו באוצריא (לא רק שהזרימה הופעלה) ----
@@ -66,6 +66,26 @@ const
 
 var
   PluginsConfirmed: Boolean;
+  ExtraCodePage: TInputQueryWizardPage;
+
+// דף ״קוד התקנה״ (לא חובה): קוד שקיבלתם מתקין תוסף נוסף שאינו מוצע לכולם
+procedure InitializeWizard();
+begin
+  ExtraCodePage := CreateInputQueryPage(wpSelectTasks, 'תוספים נוספים', 'לא חובה',
+    'אם קיבלתם קוד להתקנת תוסף נוסף — כתבו אותו כאן. אחרת השאירו ריק והמשיכו.');
+  ExtraCodePage.Add('קוד:', False);
+end;
+
+function ExtraArg(Param: String): String;
+var
+  c: String;
+begin
+  Result := '';
+  if ExtraCodePage = nil then exit;
+  c := Trim(ExtraCodePage.Values[0]);
+  StringChangeEx(c, '"', '', True);
+  if c <> '' then Result := '"--code=' + c + '"';
+end;
 
 // Inno Setup's Pascal Script אין בו PosEx מובנה - חיפוש תת-מחרוזת החל ממיקום נתון
 function FindFrom(const SubStr, S: String; Offset: Integer): Integer;
