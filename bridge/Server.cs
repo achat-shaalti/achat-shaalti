@@ -78,6 +78,7 @@ public static class Server
         LocationApi.Register(); // מיקום מ-Windows ו-/feedback (כיוון תפילה 2.6)
         MailApi.Register();     // ענף mail-plugin: דואר (IMAP, קריאה בלבד)
         LocationAddress.Register(); // #105: כתובת לפי מיקום (MapLocationFinder, ניסיון בלבד)
+        WebApi.Register();      // המכלול / ויקיפדיה ותמונות עבור התוספים (docs/BRIDGE_API.md)
 
         int port = FindPort();
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
