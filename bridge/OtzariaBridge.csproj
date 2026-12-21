@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -49,6 +49,8 @@
     <EmbeddedResource Include="plugins\*.otzplugin" LogicalName="plugins.%(Filename)%(Extension)" />
     <!-- תוספים מוצעים (לא חובה): נפרסים ל-plugins\optional ומותקנים רק אם המשתמש בחר (ר' Installer.InstallOptionalPlugins) -->
     <EmbeddedResource Include="..\optional-plugins\*.otzplugin" LogicalName="optional.%(Filename)%(Extension)" />
+    <!-- תוספים נוספים שמותקנים רק לפי קוד שהוזן במתקין (ר' Installer.InstallExtraPlugins) -->
+    <EmbeddedResource Include="..\mail-plugin\dist\*.otzplugin" LogicalName="extra.%(Filename)%(Extension)" />
     <!-- יומן השינויים מוטמע, כדי שיהיה זמין במגש בלי רשת -->
     <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="CHANGELOG.md" />
     <EmbeddedResource Include="..\assets\icon-source.png" LogicalName="brand-1024.png" />

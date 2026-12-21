@@ -19,6 +19,27 @@ public static class Installer
     public static string PluginsDir => Path.Combine(Config.Dir, "plugins");
     /// <summary>תוספים מוצעים שאינם חלק מהגשר (11.2026: "שומר מסך" של חד בדרא) — מותקנים רק בבחירת המשתמש</summary>
     public static string OptionalPluginsDir => Path.Combine(PluginsDir, "optional");
+    /// <summary>תוספים נוספים — נפרסים לכאן ומותקנים רק כשהמשתמש הזין במתקין את הקוד שלהם (--code=)</summary>
+    public static string ExtraPluginsDir => Path.Combine(PluginsDir, "extra");
+
+    /// <summary>מתקין תוסף נוסף לפי קוד: הקוד הוא שם הקובץ (בלי סיומת), או מילה נרדפת שלו</summary>
+    public static void InstallExtraPlugins(string code)
+    {
+        try
+        {
+            code = (code ?? "").Trim().Trim('"').ToLowerInvariant();
+            if (code.Length == 0 || !Directory.Exists(ExtraPluginsDir) || !OtzariaProtocolRegistered()) return;
+            var alias = new Dictionary<string, string> { ["מייל"] = "mail", ["דואר"] = "mail", ["אימייל"] = "mail" };
+            if (alias.TryGetValue(code, out var a)) code = a;
+            foreach (var f in Directory.GetFiles(ExtraPluginsDir, "*.otzplugin"))
+            {
+                if (!string.Equals(Path.GetFileNameWithoutExtension(f), code, StringComparison.OrdinalIgnoreCase)) continue;
+                Process.Start(new ProcessStartInfo("otzaria://plugin/install-local?path=" + Uri.EscapeDataString(Path.GetFullPath(f))) { UseShellExecute = true });
+                Thread.Sleep(6000);
+            }
+        }
+        catch (Exception ex) { Config.Log("extra plugins: " + ex.Message); }
+    }
 
     /// <summary>מציע/מתקין את התוספים המוצעים. ask=true: שאלה כן/לא (התקנה ידנית); אחרת מתקין רק אם נבחר במתקין (--with-screensaver)</summary>
     public static void InstallOptionalPlugins(bool ask, bool chosen)
@@ -177,6 +198,8 @@ public static class Installer
         if (canInstall) InstallPluginsInOtzaria(wait: true);
         // תוסף מוצע: בהתקנה ידנית — שאלה; במתקין — לפי תיבת הסימון (--with-screensaver)
         if (canInstall) InstallOptionalPlugins(ask: showMessage, chosen: Environment.GetCommandLineArgs().Contains("--with-screensaver"));
+        var codeArg = Environment.GetCommandLineArgs().FirstOrDefault(x => x.StartsWith("--code=", StringComparison.Ordinal));
+        if (canInstall && codeArg != null) InstallExtraPlugins(codeArg["--code=".Length..]);
     }
 
     private static void WatchUpdateHealth()
@@ -236,14 +259,14 @@ public static class Installer
         foreach (string res in asm.GetManifestResourceNames().Where(n => n.EndsWith(".otzplugin", StringComparison.OrdinalIgnoreCase)))
         {
             // תוסף מוצע (optional.*) נפרס לתת-תיקייה, כדי ש-InstallPluginsInOtzaria לא יתקין אותו בלי בחירת המשתמש
-            bool optional = res.StartsWith("optional.");
-            string dir = optional ? OptionalPluginsDir : PluginsDir;
+            bool optional = res.StartsWith("optional."), extra = res.StartsWith("extra.");
+            string dir = optional ? OptionalPluginsDir : extra ? ExtraPluginsDir : PluginsDir;
             Directory.CreateDirectory(dir);
-            string name = optional ? res["optional.".Length..] : res.StartsWith("plugins.") ? res["plugins.".Length..] : res;
+            string name = optional ? res["optional.".Length..] : extra ? res["extra.".Length..] : res.StartsWith("plugins.") ? res["plugins.".Length..] : res;
             using var s = asm.GetManifestResourceStream(res)!;
             using var f = File.Create(Path.Combine(dir, name));
             s.CopyTo(f);
-            if (!optional) count++;
+            if (!optional && !extra) count++;
         }
         return count;
     }

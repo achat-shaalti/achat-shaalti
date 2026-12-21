@@ -296,3 +296,15 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 - `POST /sys/mouse/cursor/get` → `{ size 1-15, style default|black|inverted|custom, color #RRGGBB, sonar, trails 0|2-7, vanish, caretWidth 1-20, blackAvailable, invertedAvailable }`
 - `POST /sys/mouse/cursor/set` עם כל תת-קבוצה של השדות; מחזיר את המצב החדש. צבע מותאם = קובץ .cur שהגשר מצייר ב-%LOCALAPPDATA%\\OtzariaBridge\\cursors.
 - תחת `/sys/mouse/` ולכן כפוף להרשאות מקטע "עכבר" במצב נעילה.
+
+## משיכת מידע מהמכלול ומוויקיפדיה (`bridge/WebApi.cs`)
+התוספים מוגבלים לרשימת אתרים, ובמחשבים מסוננים חלק מהבקשות שלהם נחסמות. הגשר פונה לרשת כתוכנה רגילה, רק לאתרים מרשימה סגורה, רק בקריאה.
+- `POST /web/wiki` — `{ site: "hamichlol" | "wikipedia" (ברירת מחדל hamichlol), kind, title?, q?, limit?, width? }`
+  - `kind: "summary"` → `{ title, extract, image, url }` — פתיחת הערך כטקסט נקי, ותמונה ראשית.
+  - `kind: "search"` → `{ results: [{ title, snippet }] }`.
+  - `kind: "html"` → `{ title, html, url }` — הערך כולו.
+  - `kind: "images"` → `{ images: [{ title, url, thumb, mime }] }` — התמונות שבערך (thumb ברוחב `width`, ברירת מחדל 640).
+- `POST /web/image` — `{ url }` → `{ mime, size, base64 }`. רק https מ-upload.wikimedia.org, commons.wikimedia.org או המכלול; עד 8MB.
+- שגיאות: `bad_site`, `bad_request`, `not_found` (404), `upstream`/`network` (502), `timeout` (504), `bad_url`, `not_image`, `too_large`.
+- דוגמה מתוסף: `bridgeCall('/web/wiki', { site: 'hamichlol', kind: 'summary', title: 'רש״י' })`.
+- **לא נבדק עדיין במחשב אמיתי** (נכתב בענן, נבנה ב-CI). המכלול — MediaWiki ב-`/w/api.php`; אם הנתיב שונה, לעדכן את `Sites` ב-WebApi.cs.
