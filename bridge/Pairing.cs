@@ -285,12 +285,12 @@ public static class Pairing
 /// <summary>חלון האישור של בקשת צימוד</summary>
 public static class PairDialog
 {
-    public static Task<bool> AskAsync(string name, bool needPassword)
+    public static Task<bool> AskAsync(string name, bool needPassword, string head = null, string text = null, string pwLabel = null)
     {
         var tcs = new TaskCompletionSource<bool>();
         Tray.Invoke(() =>
         {
-            try { tcs.TrySetResult(Ask(name, needPassword)); }
+            try { tcs.TrySetResult(Ask(name, needPassword, head, text, pwLabel)); }
             catch (Exception ex) { Config.Log("pair dialog: " + ex.Message); tcs.TrySetResult(false); }
         });
         // אם אף אחד לא עונה תוך 2 דקות — נחשב דחייה
@@ -298,7 +298,7 @@ public static class PairDialog
         return tcs.Task;
     }
 
-    private static bool Ask(string name, bool needPassword)
+    private static bool Ask(string name, bool needPassword, string headText = null, string bodyText = null, string pwLabel = null)
     {
         using var f = new Form
         {
@@ -318,7 +318,7 @@ public static class PairDialog
         var head = new Label
         {
             AutoSize = true, Font = new Font("Segoe UI Semibold", 14f), ForeColor = UiStyle.GoldText,
-            Text = Lang.T("בקשת חיבור לגשר", "Bridge connection request"),
+            Text = headText ?? Lang.T("בקשת חיבור לגשר", "Bridge connection request"),
             Padding = new Padding(0, 0, 0, 10),
         };
         panel.Controls.Add(head);
@@ -326,14 +326,14 @@ public static class PairDialog
         {
             AutoSize = true, MaximumSize = new Size(440, 0), ForeColor = Color.FromArgb(60, 44, 20),
             Margin = new Padding(0, 0, 0, 10),
-            Text = Lang.T(
+            Text = bodyText ?? Lang.T(
                 $"התוסף \"{name}\" באוצריא מבקש להתחבר לגשר.\nהחיבור נותן גישה לקבצים במחשב ולהגדרות המחשב.\n\nאם לא פתחת עכשיו תוסף של אוצריא — לחצו \"דחה\".",
                 $"The Otzaria plugin \"{name}\" asks to connect to the bridge.\nThis gives it access to files and computer settings.\n\nIf you did not just open an Otzaria plugin, click \"Deny\"."),
         });
         TextBox pw = null;
         if (needPassword)
         {
-            panel.Controls.Add(new Label { AutoSize = true, ForeColor = UiStyle.GoldText, Text = Lang.T("מצב נעילה פעיל — נדרשת סיסמת הנעילה:", "Lock mode is on — lock password required:") });
+            panel.Controls.Add(new Label { AutoSize = true, ForeColor = UiStyle.GoldText, Text = pwLabel ?? Lang.T("מצב נעילה פעיל — נדרשת סיסמת הנעילה:", "Lock mode is on — lock password required:") });
             pw = new TextBox { UseSystemPasswordChar = true, Width = 280, BorderStyle = BorderStyle.FixedSingle, Font = new Font("Segoe UI", 11f) };
             panel.Controls.Add(pw);
         }
