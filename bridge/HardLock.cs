@@ -651,7 +651,7 @@ public static class HardLock
                     // לכן משחררים גם כשהשירות מוגדר (יש לו סיסמה) ואומר "לא פעיל" ב-3 סבבים רצופים (15 שניות, נגד
                     // מרוץ מול הפעלה שזה עתה התחילה), בלי תלות ב-_sawActive. שירות שלא הוגדר = נעילה מקומית בלבד, לא נוגעים
                     bool configured = s["configured"]?.GetValue<bool>() == true;
-                    if (_sawActive || (configured && Kiosk.IsActive))
+                    if (_sawActive || (configured && Kiosk.IsActive && !StudyApi.Active))
                     {
                         if (++_inactiveTicks >= (_sawActive ? 1 : 3))
                         {

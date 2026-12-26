@@ -126,6 +126,7 @@ public static class Program
             Reports.Init();
             Port = Server.Start();
             Kiosk.RestoreOnStartup();
+            StudyApi.Start(); // #467
             HardLock.StartSync();
             Kiosk.StartScheduler();
             UpdateRollback.StartHealthReporter(); // X3 (נקודת חיבור): סימן תקינות אחרי עדכון

@@ -308,3 +308,20 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 - שגיאות: `bad_site`, `bad_request`, `not_found` (404), `upstream`/`network` (502), `timeout` (504), `bad_url`, `not_image`, `too_large`.
 - דוגמה מתוסף: `bridgeCall('/web/wiki', { site: 'hamichlol', kind: 'summary', title: 'רש״י' })`.
 - **לא נבדק עדיין במחשב אמיתי** (נכתב בענן, נבנה ב-CI). המכלול — MediaWiki ב-`/w/api.php`; אם הנתיב שונה, לעדכן את `Sites` ב-WebApi.cs.
+
+## צלצול ונעילה לפי בקשת תוסף (`bridge/StudyApi.cs`, #467)
+
+המנהל מאשר פעם אחת בחלון של הגשר, עם סיסמת הנעילה, והתוסף מקבל `grant`. ההרשאה משחררת רק נעילה שהופעלה דרכה.
+
+| נתיב | גוף | תשובה |
+|---|---|---|
+| `/study/status` | `{ grant? }` | `{ granted, hasPassword, recoverySaved, otzariaFound, locked, byStudy, until, reason, skipUntil, quiet, ringing }` |
+| `/study/grant` | `{ client, name }` | `{ grant }`. פותח חלון אישור (עד 2 דקות). שגיאות: `no_password`, `no_recovery`, `forbidden`, `busy`, `too_many` |
+| `/study/revoke` | `{ grant, password? }` | `{ ok }`. בזמן נעילה נדרשת סיסמה |
+| `/study/lock` | `{ grant, minutes: 1–60 (15), reason? }` | כמו status. קריאה חוזרת מאריכה. שגיאות: `no_grant`, `quiet` (שבת ויום טוב), `skipped` (בוטלה בסיסמה, עד 4:00), `temp_unlock` |
+| `/study/unlock` | `{ grant }` | כמו status |
+| `/study/ring` | `{ seconds: 1–30 (6), volume?: 0–100 }` | `{ ringing }`. לא דורש `grant`. העוצמה חוזרת בסוף הצלצול |
+| `/study/ring/stop` | `{}` | `{ ok }` |
+
+- נעילה שלא הוארכה משתחררת מעצמה. זו נעילה רכה, גם כשרכיב ההקשחה מותקן.
+- אין נעילה ואין צלצול בשבת וביום טוב, מ־12:00 בערב ועד 21:00 במוצאי היום (בחו"ל עד חצות).
