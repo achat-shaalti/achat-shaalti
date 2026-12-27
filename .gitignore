@@ -6,3 +6,6 @@ tests/**/bin/
 tests/**/obj/
 
 installer/Output/
+phone-line/bin/
+phone-line/obj/
+phone-line/out/

@@ -78,7 +78,7 @@ public static class Server
         LocationApi.Register(); // מיקום מ-Windows ו-/feedback (כיוון תפילה 2.6)
         MailApi.Register();     // ענף mail-plugin: דואר (IMAP, קריאה בלבד)
         LocationAddress.Register(); // #105: כתובת לפי מיקום (MapLocationFinder, ניסיון בלבד)
-        ChavrutaApi.Register(); PhoneBookApi.Register(); StudyWake.Register(); // חיוג, אנשי קשר, הקלטה והערה משינה ל"אברך"
+        ChavrutaApi.Register(); PhoneBookApi.Register(); PhoneLineApi.Register(); StudyWake.Register(); // חיוג, אנשי קשר, הקלטה והערה משינה ל"אברך"
         StudyApi.Register();    // #467: צלצול ונעילה לפי בקשת תוסף שהמנהל אישר
         WebApi.Register();      // המכלול / ויקיפדיה ותמונות עבור התוספים (docs/BRIDGE_API.md)
 
@@ -133,6 +133,15 @@ public static class Server
             string host = req.Host.Host;
             if (!(host == "127.0.0.1" || host == "localhost" || host == "[::1]" || host == "::1"))
                 throw BridgeException.Forbidden("כתובת היעד אינה מורשית");
+            // הקלטה שנמסרה ל"קול סופר" (RecShare): הכתובת האקראית היא ההרשאה. הבדיקות שלמעלה (Origin, כתובת) חלות גם כאן
+            if (HttpMethods.IsGet(req.Method) && (req.Path.Value ?? "").StartsWith("/rec/file/", StringComparison.Ordinal))
+            {
+                string wav = RecShare.Find(req.Path.Value["/rec/file/".Length..], DateTime.UtcNow) ?? throw BridgeException.NotFound("הכתובת אינה בתוקף");
+                using var rec = new FileStream(wav, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                ctx.Response.ContentType = "audio/wav"; ctx.Response.ContentLength = rec.Length;
+                await rec.CopyToAsync(ctx.Response.Body);
+                return;
+            }
             if (req.Headers["X-Otzaria-Bridge"].ToString() != "1")
                 throw BridgeException.Forbidden("חסרה הכותרת X-Otzaria-Bridge");
 
