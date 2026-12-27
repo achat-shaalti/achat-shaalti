@@ -620,7 +620,7 @@ public static class Programs
     /// נתיבים ידועים בלבד (בלי חיפוש בכוננים) - אלה כלי מערכת במקום קבוע, לא תוכנות שמתקינים לבד.
     /// </summary>
     /// <summary>קיצורי דרך בתפריט התחל (משותף + משתמש) שמפנים ל-exe קיים; בלי מסירי התקנה וחסומים</summary>
-    private static List<(string name, string path)> StartMenuApps()
+    internal static List<(string name, string path)> StartMenuApps()
     {
         var res = new List<(string, string)>();
         try
