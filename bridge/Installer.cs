@@ -41,25 +41,37 @@ public static class Installer
         catch (Exception ex) { Config.Log("extra plugins: " + ex.Message); }
     }
 
-    /// <summary>מציע/מתקין את התוספים המוצעים. ask=true: שאלה כן/לא (התקנה ידנית); אחרת מתקין רק אם נבחר במתקין (--with-screensaver)</summary>
-    public static void InstallOptionalPlugins(bool ask, bool chosen)
+    /// <summary>התוספים המוצעים: שם הקובץ, הדגל של המתקין, והשאלה בהתקנה ידנית</summary>
+    private static readonly (string File, string Flag, string He, string En)[] OptionalPlugins =
+    {
+        ("otzaria-screensaver.otzplugin", "--with-screensaver",
+            "להתקין גם את התוסף \"שומר מסך\" (של חד בדרא)?\nשומר מסך ללימוד בצבעי אוצריא: ספר וסלוגן, ספר נפתח, בועות וציטוטים. לא חובה.",
+            "Also install the \"Screensaver\" plugin (by Chad Bedara)?\nA study screensaver in Otzaria's colors. Optional."),
+        ("otzaria-avrech.otzplugin", "--with-avrech",
+            "להתקין גם את התוסף \"אברך\" (של חד בדרא)?\nשמירת סדרים, יעדים, תכנון לימוד ובואו חשבון. לא חובה.",
+            "Also install the \"Avrech\" plugin (by Chad Bedara)?\nStudy sessions, goals and planning. Optional."),
+    };
+
+    /// <summary>מציע/מתקין את התוספים המוצעים. ask=true: שאלה כן/לא לכל תוסף (התקנה ידנית); אחרת מתקין רק את מה שסומן במתקין</summary>
+    public static void InstallOptionalPlugins(bool ask, string[] args)
     {
         try
         {
-            var files = Directory.Exists(OptionalPluginsDir) ? Directory.GetFiles(OptionalPluginsDir, "*.otzplugin") : Array.Empty<string>();
-            if (files.Length == 0 || !OtzariaProtocolRegistered()) return;
-            if (ask)
+            if (!Directory.Exists(OptionalPluginsDir) || !OtzariaProtocolRegistered()) return;
+            foreach (var p in OptionalPlugins)
             {
-                string q = Lang.T("להתקין גם את התוסף \"שומר מסך\" (של חד בדרא)?\nשומר מסך ללימוד בצבעי אוצריא: ספר וסלוגן, ספר נפתח, בועות וציטוטים. לא חובה.",
-                    "Also install the \"Screensaver\" plugin (by Chad Bedara)?\nA study screensaver in Otzaria's colors. Optional.");
-                var r = Lang.En
-                    ? MessageBox.Show(q, Program.AppNameEn, MessageBoxButtons.YesNo, MessageBoxIcon.Question)
-                    : MessageBox.Show(q, Program.AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
-                chosen = r == DialogResult.Yes;
-            }
-            if (!chosen) return;
-            foreach (var f in files)
-            {
+                string f = Path.Combine(OptionalPluginsDir, p.File);
+                if (!File.Exists(f)) continue;
+                bool chosen = args.Contains(p.Flag);
+                if (ask)
+                {
+                    string q = Lang.T(p.He, p.En);
+                    var r = Lang.En
+                        ? MessageBox.Show(q, Program.AppNameEn, MessageBoxButtons.YesNo, MessageBoxIcon.Question)
+                        : MessageBox.Show(q, Program.AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+                    chosen = r == DialogResult.Yes;
+                }
+                if (!chosen) continue;
                 Process.Start(new ProcessStartInfo("otzaria://plugin/install-local?path=" + Uri.EscapeDataString(Path.GetFullPath(f))) { UseShellExecute = true });
                 Thread.Sleep(6000);
             }
@@ -196,8 +208,8 @@ public static class Installer
         // גם בהתקנה שקטה (מתקין Inno): מבקשים מאוצריא להתקין את התוספים, ומחכים עד שכולם נשלחו —
         // אחרת התהליך יוצא והחוט ברקע נהרג לפני התוסף השני
         if (canInstall) InstallPluginsInOtzaria(wait: true);
-        // תוסף מוצע: בהתקנה ידנית — שאלה; במתקין — לפי תיבת הסימון (--with-screensaver)
-        if (canInstall) InstallOptionalPlugins(ask: showMessage, chosen: Environment.GetCommandLineArgs().Contains("--with-screensaver"));
+        // תוסף מוצע: בהתקנה ידנית — שאלה; במתקין — לפי תיבות הסימון (--with-screensaver, --with-avrech)
+        if (canInstall) InstallOptionalPlugins(ask: showMessage, args: Environment.GetCommandLineArgs());
         var codeArg = Environment.GetCommandLineArgs().FirstOrDefault(x => x.StartsWith("--code=", StringComparison.Ordinal));
         if (canInstall && codeArg != null) InstallExtraPlugins(codeArg["--code=".Length..]);
     }

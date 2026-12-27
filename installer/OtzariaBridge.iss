@@ -47,12 +47,20 @@ Source: "{#ExePath}"; DestDir: "{app}"; DestName: "OtzariaBridge.exe"; Flags: ig
 ; ה-installer לא יוצר אותה מראש כדי לא להשאיר אותה עם ACL יורש.
 [Tasks]
 Name: "screensaver"; Description: "להתקין גם את התוסף ""שומר מסך"" של חד בדרא (לא חובה) — שומר מסך ללימוד בצבעי אוצריא"
+Name: "avrech"; Description: "להתקין גם את התוסף ""אברך"" של חד בדרא (לא חובה) — שמירת סדרים, יעדים, תכנון לימוד ובואו חשבון"; Flags: unchecked
 
 [Run]
-Filename: "{app}\OtzariaBridge.exe"; Parameters: "--install --quiet --with-screensaver {code:ExtraArg}"; Tasks: screensaver; StatusMsg: "מגדיר הפעלה אוטומטית ומתקין את התוספים באוצריא..."; Flags: waituntilterminated runhidden
-Filename: "{app}\OtzariaBridge.exe"; Parameters: "--install --quiet {code:ExtraArg}"; Tasks: not screensaver; StatusMsg: "מגדיר הפעלה אוטומטית ומתקין את התוספים באוצריא..."; Flags: waituntilterminated runhidden
+Filename: "{app}\OtzariaBridge.exe"; Parameters: "--install --quiet {code:OptionalArgs}{code:ExtraArg}"; StatusMsg: "מגדיר הפעלה אוטומטית ומתקין את התוספים באוצריא..."; Flags: waituntilterminated runhidden
 
 [Code]
+// התוספים המוצעים שסומנו בדף המשימות
+function OptionalArgs(Param: String): String;
+begin
+  Result := '';
+  if WizardIsTaskSelected('screensaver') then Result := Result + '--with-screensaver ';
+  if WizardIsTaskSelected('avrech') then Result := Result + '--with-avrech ';
+end;
+
 // ---- אישור בפועל שהתוספים הותקנו באוצריא (לא רק שהזרימה הופעלה) ----
 // otzaria://plugin/install-local הוא חד-כיווני, בלי ערוץ חזרה - אבל אוצריא עצמה
 // כן מתקינה כל תוסף לתיקייה תחת %APPDATA%\otzaria\plugins\installed\<id>\ -
