@@ -31,6 +31,7 @@ internal sealed class ToolsForm : Form
         }
         B("", "צילום מסך", "Screenshot", "Ctrl+Shift+F11", "Ctrl+Shift+F11", () => Shot(false));
         B("", "צילום אזור", "Region screenshot", "Ctrl+Shift+F12", "Ctrl+Shift+F12", () => Shot(true));
+        B("", "אברך", "Avrech", "חיוג, חברותא ושיעורים, באוצריא", "Calls and study, in Otzaria", AppsApi.OpenAvrech);
         B("", "התקנת תוספים", "Install plugins", "התקן/עדכן את התוספים באוצריא", "Install/update the plugins in Otzaria", () => { Installer.DeployPlugins(); Installer.InstallPluginsInOtzaria(); });
         B("", "תיקיית התוספים", "Plugins folder", "פתח את תיקיית התוספים", "Open the plugins folder", Installer.OpenPluginsFolder);
         B("", Lang.En ? "עברית" : "English", Lang.En ? "עברית" : "English", "החלפת שפת הממשק", "Switch interface language", () => { Lang.Set(Lang.En ? "he" : "en"); MessageBox.Show(Lang.T("השפה תתעדכן בפתיחה הבאה של החלון.", "The language will update next time the window opens."), Program.AppName); });

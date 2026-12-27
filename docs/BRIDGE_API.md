@@ -335,6 +335,11 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 | `/phone/line/connect` | `{ id? }` | חיבור לטלפון (`id` מ־`/phone/devices`; אחר כך נזכר). שגיאות: `not_paired`, `choose_phone`, `phone_far`, `privacy`, `not_setup` |
 | `/phone/line/dial` | `{ number }` | מתחבר לפי הצורך ומחייג. שגיאות: כמו connect, וגם `bad_request`, `in_call`, `dial_failed`, `locked` |
 | `/phone/line/answer`, `/end`, `/mute {on}`, `/sound {pc}`, `/key {key}` | | פעולות בשיחה. שגיאות: `no_call`, `refused` |
+| `/rec/part` | `{ from: "מספר דגימה", file? }` | חלק מההקלטה שנמשכת: `{ ready, silent, url, from, to }`. מתחילים ב־`from: "0"`, ואחר כך ה־`to` הקודם. בסוף: עם `file` של ההקלטה שנעצרה. 16,000 דגימות לשנייה. מ־1.0.16 |
+| `/app/status` | `{}` | `{ apps: { kolscribe, diburit, chavruta, maps }, map }`. מ־1.0.16 |
+| `/app/open` | `{ id }` | פותח תוכנה מהרשימה הסגורה. שגיאות: `not_installed`, `open_failed`, `locked` |
+| `/app/map` | `{ q }` | כתובת, בתוכנת המפות שרשומה ל־`geo:`. שגיאה: `no_map` |
+| `/phone/contacts/diburit` | `{}` | `{ contacts }` מהתוכנה ״דיבורית״. שגיאה: `no_diburit` |
 | `/rec/share` | `{ file }` | `{ url }`: כתובת זמנית (10 דקות) להקלטה מתיקיית ההקלטות, ל״קול סופר״. מ־1.0.15 |
 | `/rec/start` | `{ name?, system?: true }` | `{ recording, file, seconds, system, warning, folder }`. בפעם הראשונה נפתח חלון אישור. WAV ‏16kHz מונו, עד 4 שעות. שגיאות: `forbidden`, `busy`, `no_mic` |
 | `/rec/stop` | `{}` | `{ stopped, file, name, seconds, silent }` |
