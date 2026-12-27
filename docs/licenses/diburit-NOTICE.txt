@@ -1,0 +1,9 @@
+דיבורית (Diburit)
+Copyright 2026 YAHBDK
+
+נוצר על ידי @YAHBDK
+Created by @YAHBDK
+https://gitlab.com/YAHBDK/diburit
+
+Anyone who distributes this program, its source code or a work based on it
+must keep this credit to @YAHBDK (Apache License 2.0, section 4).

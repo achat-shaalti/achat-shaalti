@@ -78,7 +78,7 @@ public static class Server
         LocationApi.Register(); // מיקום מ-Windows ו-/feedback (כיוון תפילה 2.6)
         MailApi.Register();     // ענף mail-plugin: דואר (IMAP, קריאה בלבד)
         LocationAddress.Register(); // #105: כתובת לפי מיקום (MapLocationFinder, ניסיון בלבד)
-        ChavrutaApi.Register(); StudyWake.Register(); // חיוג, הקלטה והערה משינה ל"אברך"
+        ChavrutaApi.Register(); PhoneBookApi.Register(); StudyWake.Register(); // חיוג, אנשי קשר, הקלטה והערה משינה ל"אברך"
         StudyApi.Register();    // #467: צלצול ונעילה לפי בקשת תוסף שהמנהל אישר
         WebApi.Register();      // המכלול / ויקיפדיה ותמונות עבור התוספים (docs/BRIDGE_API.md)
 

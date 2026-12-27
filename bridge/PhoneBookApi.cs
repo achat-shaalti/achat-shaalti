@@ -1,0 +1,92 @@
+using System.Net.Sockets;
+using System.Text.Json;
+using Windows.Devices.Bluetooth;
+using Windows.Devices.Enumeration;
+
+namespace OtzariaBridge;
+
+/// <summary>
+/// אנשי קשר ושיחות אחרונות מהטלפון, לתוסף "אברך": בחירת חברותא, חיוג לפי שם, ומי התקשר בזמן הסדר.
+/// קריאה בלבד. האישור ניתן פעם אחת בחלון של הגשר. הגשר אינו שומר את הנתונים ואינו רושם אותם ביומן.
+/// </summary>
+public static class PhoneBookApi
+{
+    private const string KAllowed = "phonebook.allowed";
+    private static readonly SemaphoreSlim One = new(1, 1);
+    private static DateTime _nextDialogAt = DateTime.MinValue;
+
+    public static void Register()
+    {
+        Server.Route("/phone/devices", async _ => new { devices = await Devices() });
+        Server.Route("/phone/contacts", b => Read(b, false));
+        Server.Route("/phone/calls", b => Read(b, true));
+    }
+
+    private static async Task<List<object>> Devices()
+    {
+        var l = new List<object>();
+        DeviceInformationCollection found;
+        try { found = await DeviceInformation.FindAllAsync(BluetoothDevice.GetDeviceSelectorFromPairingState(true)); }
+        catch (Exception ex) { Config.Log("phonebook devices: " + ex.GetType().Name); throw new BridgeException("no_bluetooth", "אין במחשב Bluetooth פעיל", 409); }
+        foreach (var d in found)
+        {
+            try
+            {
+                using var bt = await BluetoothDevice.FromIdAsync(d.Id);
+                if (bt == null || bt.ClassOfDevice.MajorClass != BluetoothMajorClass.Phone) continue;
+                l.Add(new { id = bt.BluetoothAddress.ToString("X12"), name = bt.Name, connected = bt.ConnectionStatus == BluetoothConnectionStatus.Connected });
+            }
+            catch (Exception ex) { Config.Log("phonebook device: " + ex.GetType().Name); }
+        }
+        return l;
+    }
+
+    private static async Task<object> Read(JsonElement b, bool calls)
+    {
+        if (Kiosk.IsActive) throw new BridgeException("locked", "המחשב נעול על אוצריא. הפעולה אינה זמינה בזמן נעילה", 423);
+        string id = b.Req("id");
+        if (id.Length != 12 || !ulong.TryParse(id, System.Globalization.NumberStyles.HexNumber, null, out ulong addr)) throw BridgeException.BadRequest("מזהה הטלפון אינו תקין");
+        if (!await One.WaitAsync(0)) throw new BridgeException("busy", "כבר מתבצע סנכרון עם הטלפון", 409);
+        try
+        {
+            await Allow();
+            // רק טלפון שכבר מצומד למחשב הזה
+            if (!(await Devices()).Any(d => JsonSerializer.Serialize(d).Contains(id, StringComparison.Ordinal))) throw new BridgeException("not_paired", "הטלפון אינו מצומד למחשב", 409);
+            byte[] raw = await Task.Run(() => { using var o = Obex.Open(addr); return calls ? o.ReadCalls() : o.ReadContacts(); });
+            var cards = VCard.Read(raw);
+            if (calls) return new { calls = cards.Where(c => c.Numbers.Count > 0 || c.Name.Length > 0).Take(500).Select(c => new { name = c.Name, number = c.Numbers.FirstOrDefault() ?? "", kind = c.Kind, time = c.Time }).ToList() };
+            return new { contacts = cards.Where(c => c.Numbers.Count > 0).Take(20000).Select(c => new { name = c.Name, numbers = c.Numbers }).ToList() };
+        }
+        catch (BridgeException) { throw; }
+        catch (ObexException ex)
+        {
+            Config.Log("phonebook: " + ex.Message);
+            throw new BridgeException("phone_refused", "הטלפון לא אישר את העברת הנתונים. מאשרים בטלפון, או מפעילים בהגדרות ה־Bluetooth שלו את ״אישור העברת נתונים״ למחשב הזה, ומנסים שוב", 409);
+        }
+        catch (SocketException ex)
+        {
+            Config.Log("phonebook: socket " + ex.SocketErrorCode);
+            throw new BridgeException("phone_far", "אין חיבור לטלפון. בודקים שה־Bluetooth פועל בטלפון, ושהוא קרוב למחשב", 409);
+        }
+        catch (Exception ex) when (ex is IOException or TimeoutException)
+        {
+            Config.Log("phonebook: " + ex.GetType().Name);
+            throw new BridgeException("phone_cut", "החיבור לטלפון נקטע באמצע. מנסים שוב", 409);
+        }
+        finally { One.Release(); }
+    }
+
+    private static async Task Allow()
+    {
+        if (Config.Get(KAllowed, false)) return;
+        if (DateTime.UtcNow < _nextDialogAt) throw new BridgeException("too_many", "בקשות תכופות מדי. נסו שוב בעוד רגע", 429);
+        _nextDialogAt = DateTime.UtcNow.AddSeconds(10);
+        bool ok = await PairDialog.AskAsync("אברך", false,
+            Lang.T("גישה לאנשי הקשר בטלפון", "Access to the phone's contacts"),
+            Lang.T("התוסף \"אברך\" מבקש לקרוא מהטלפון המצומד את אנשי הקשר ואת השיחות האחרונות, כדי לבחור חברותא ולחייג לפי שם.\n\nהקריאה ב־Bluetooth בלבד. דבר לא משתנה בטלפון, והנתונים נשמרים רק במחשב הזה. ייתכן שגם הטלפון יבקש אישור.",
+                   "The \"Avrech\" plugin asks to read contacts and recent calls from the paired phone, to pick a study partner and dial by name.\n\nBluetooth only. Nothing changes on the phone, and the data stays on this computer. The phone may ask for approval too."));
+        if (!ok) throw BridgeException.Forbidden("הבקשה נדחתה במחשב");
+        Config.Set(KAllowed, true);
+        Config.Save();
+    }
+}
