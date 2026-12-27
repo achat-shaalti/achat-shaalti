@@ -78,6 +78,9 @@
 Standard של פרויקט **KosherJava** מאת Eliyahu Hershfeld ([kosherjava.com](http://www.kosherjava.com/zmanim-project/)),
 ברישיון LGPL-2.1. הספרייה מקושרת כ-`PackageReference` רגיל (קישור דינמי), ללא קוד מועתק/משוכתב בתוך הגשר.
 
+משיכת אנשי הקשר מהטלפון (`bridge/PhoneBook.cs`) מבוססת על [דיבורית](https://gitlab.com/YAHBDK/diburit) מאת **@YAHBDK**,
+ברישיון Apache 2.0. הנוסח המלא וההודעה המקורית: `docs/licenses/`. השינויים רשומים בראש הקובץ.
+
 ## רישיון
 מהגרסה שאחרי 3.7.0: [PolyForm Noncommercial 1.0.0](LICENSE) — קוד פתוח לשימוש אישי ולא-מסחרי. גרסאות עד 3.7.0 וקוד תורמים שנכנס לפני המעבר נשארים תחת MIT. פירוט: [docs/LICENSING.md](docs/LICENSING.md).
 

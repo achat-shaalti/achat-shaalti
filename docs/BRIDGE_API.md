@@ -326,6 +326,9 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 | `/study/wake/status` | `{}` | כמו `/study/wake` |
 | `/phone/status` | `{}` | `{ available }`: יש במחשב יישום שמטפל ב־`tel:`. מ־1.0.13 |
 | `/phone/call` | `{ number }` | `{ dialed }`. פותח את ״קישור לטלפון״ עם המספר. שגיאות: `bad_request`, `no_phone`, `locked` |
+| `/phone/devices` | `{}` | `{ devices: [{ id, name, connected }] }`: הטלפונים המצומדים ב־Bluetooth. שגיאה: `no_bluetooth`. מ־1.0.14 |
+| `/phone/contacts` | `{ id }` | `{ contacts: [{ name, numbers: [] }] }`. עד כשלוש דקות. בפעם הראשונה נפתח חלון אישור. שגיאות: `forbidden`, `not_paired`, `phone_refused` (הטלפון לא אישר), `phone_far`, `phone_cut`, `busy`, `locked`. מ־1.0.14 |
+| `/phone/calls` | `{ id }` | `{ calls: [{ name, number, kind: missed/received/dialed, time }] }`, מהחדשה לישנה לפי הטלפון. יש טלפונים שאינם מוסרים שעה, ואז `time` ריק. שגיאות כמו למעלה. מ־1.0.14 |
 | `/rec/start` | `{ name?, system?: true }` | `{ recording, file, seconds, system, warning, folder }`. בפעם הראשונה נפתח חלון אישור. WAV ‏16kHz מונו, עד 4 שעות. שגיאות: `forbidden`, `busy`, `no_mic` |
 | `/rec/stop` | `{}` | `{ stopped, file, name, seconds, silent }` |
 | `/rec/status` | `{}` | כמו start |
