@@ -15,6 +15,7 @@ on:
       - "system-settings/**"
       - "file-explorer/**"
       - "installer/**"
+      - "phone-line/**"
       - "optional-plugins/**"
       - "tests/**"
       - "tools/**"
@@ -91,6 +92,10 @@ jobs:
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: "8.0.x"
+
+      # רכיב השיחות מוטמע בגשר, ולכן נבנה לפניו (גם לפני הבדיקות, שבונות את הגשר)
+      - name: רכיב השיחות (phone-line)
+        run: dotnet build phone-line/HfpBridge.csproj -c Release -o phone-line/out --nologo
 
       # שער בדיקות: כשל כאן עוצר את הכול (אריזה, Release). מיד אחרי build כדי שכשל קומפילציה יהיה ברור.
       - name: בדיקות (xunit)

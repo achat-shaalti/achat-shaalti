@@ -8,8 +8,7 @@ namespace OtzariaBridge;
 
 /// <summary>
 /// חיוג והקלטה לתוסף "אברך" (לימוד בחברותא).
-/// חיוג: נמסר ליישום הטלפון של Windows (קישור לטלפון), שמחובר לטלפון ב-Bluetooth. הגשר לא מחייג בעצמו.
-/// WHY: ‏PhoneLineTransportDevice, הממשק לדיבורית Bluetooth ישירה, חסום ליישומים חיצוניים מ-Windows 11 22H2.
+/// חיוג כאן: נמסר ליישום הטלפון של Windows (קישור לטלפון). חיוג ישיר, בלי יישום אחר: PhoneLineApi.
 /// הקלטה: מיקרופון + מה שנשמע במחשב (הצד השני של השיחה), לקובץ WAV בתיקיית המסמכים. דורשת אישור חד-פעמי בחלון של הגשר,
 /// ובכל התחלה מוצגת הודעה במגש, כדי שלא תהיה הקלטה בלי ידיעת מי שיושב ליד המחשב.
 /// </summary>
@@ -25,6 +24,7 @@ public static class ChavrutaApi
         Server.Route("/phone/call", Call);
         Server.Route("/rec/start", StartAsync);
         Server.Route("/rec/stop", _ => Recorder.Stop());
+        Server.Route("/rec/share", b => new { url = "http://127.0.0.1:" + Program.Port + "/rec/file/" + RecShare.Open(b.Req("file")) });
         Server.Route("/rec/status", _ => Recorder.Status());
         Server.Route("/rec/folder", _ => { NotLocked(); Directory.CreateDirectory(Folder); Process.Start(new ProcessStartInfo("explorer.exe", "\"" + Folder + "\"") { UseShellExecute = true })?.Dispose(); return new { path = Folder }; });
     }
@@ -108,6 +108,34 @@ public static class ChavrutaApi
         Tray.Notify(Program.AppName, Lang.T("ההקלטה התחילה. לעצירה: בעמוד החברותא של ״אברך״", "Recording started. Stop it from the study-partner page in Avrech"));
         return r;
     }
+}
+
+/// <summary>
+/// כתובת זמנית להקלטה אחת, כדי ש"קול סופר" יקרא אותה בלי שהמשתמש יבחר קובץ. "קול סופר" לא שולח מפתח צימוד,
+/// ולכן ההרשאה היא הכתובת עצמה: 256 ביט אקראיים, לקובץ WAV אחד מתיקיית ההקלטות, לעשר דקות.
+/// </summary>
+public static class RecShare
+{
+    private static readonly object Gate = new();
+    private static readonly Dictionary<string, (string File, DateTime Until)> Open_ = new();
+
+    public static string Open(string file) => Open(file, ChavrutaApi.Folder, DateTime.UtcNow);
+    public static string Open(string file, string folder, DateTime now)
+    {
+        string full = Path.GetFullPath(file);
+        if (!string.Equals(Path.GetDirectoryName(full), Path.GetFullPath(folder), StringComparison.OrdinalIgnoreCase) || !full.EndsWith(".wav", StringComparison.OrdinalIgnoreCase)) throw BridgeException.Forbidden("אפשר למסור רק הקלטה מתיקיית ההקלטות");
+        if (!File.Exists(full)) throw BridgeException.NotFound("קובץ ההקלטה לא נמצא");
+        string key = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+        lock (Gate)
+        {
+            foreach (var k in Open_.Where(x => x.Value.Until < now).Select(x => x.Key).ToList()) Open_.Remove(k);
+            Open_[key] = (full, now.AddMinutes(10));
+        }
+        return key;
+    }
+
+    /// <summary>הקובץ של המפתח, או null</summary>
+    public static string Find(string key, DateTime now) { lock (Gate) return Open_.TryGetValue(key, out var v) && v.Until >= now ? v.File : null; }
 }
 
 /// <summary>מקליט: שני מקורות WASAPI מעורבבים לקובץ WAV ‏(16kHz, ‏16 ביט, מונו), הפורמט שתוכנות תמלול עובדות איתו</summary>
