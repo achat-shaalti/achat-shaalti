@@ -45,6 +45,7 @@
           "System.Runtime.WindowsRuntime": "4.6.0"
         }
       }
-    }
+    },
+    ".NETFramework,Version=v4.8/win-x64": {}
   }
 }
