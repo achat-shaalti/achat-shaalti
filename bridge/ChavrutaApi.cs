@@ -25,6 +25,14 @@ public static class ChavrutaApi
         Server.Route("/rec/start", StartAsync);
         Server.Route("/rec/stop", _ => Recorder.Stop());
         Server.Route("/rec/share", b => new { url = "http://127.0.0.1:" + Program.Port + "/rec/file/" + RecShare.Open(b.Req("file")) });
+        // חלק מהקלטה שנמשכת, או סופה של הקלטה שנגמרה (file)
+        Server.Route("/rec/part", b =>
+        {
+            string cur = Recorder.Current, f = b.Str("file");
+            if (string.IsNullOrEmpty(f)) f = cur; else if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(f)), Path.GetFullPath(Folder), StringComparison.OrdinalIgnoreCase)) throw BridgeException.Forbidden("אפשר למסור רק הקלטה מתיקיית ההקלטות");
+            if (string.IsNullOrEmpty(f) || !File.Exists(f)) throw new BridgeException("no_rec", "אין עכשיו הקלטה", 409);
+            return RecParts.Take(f, long.TryParse(b.Str("from"), out long from) ? from : 0, f != cur);
+        });
         Server.Route("/rec/status", _ => Recorder.Status());
         Server.Route("/rec/folder", _ => { NotLocked(); Directory.CreateDirectory(Folder); Process.Start(new ProcessStartInfo("explorer.exe", "\"" + Folder + "\"") { UseShellExecute = true })?.Dispose(); return new { path = Folder }; });
     }
@@ -153,6 +161,9 @@ public static class Recorder
         public readonly ManualResetEventSlim Ready = new(false);
         public Thread Thread; public long Samples; public double Peak;
     }
+
+    /// <summary>הקובץ שמוקלט עכשיו, או ריק</summary>
+    public static string Current { get { lock (Gate) return _cur?.File ?? ""; } }
 
     public static object Status()
     {

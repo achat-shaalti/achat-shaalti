@@ -5,7 +5,7 @@ namespace OtzariaBridge;
 public static class Tray
 {
     private static NotifyIcon _icon;
-    private static ToolStripMenuItem _status, _exit, _plugins, _install, _lang, _about, _unpair, _changelog, _report, _shot, _shotRegion, _unlockPw, _maint, _maintEnd;
+    private static ToolStripMenuItem _status, _exit, _plugins, _install, _lang, _about, _unpair, _changelog, _report, _shot, _shotRegion, _unlockPw, _maint, _maintEnd, _avrech;
     private static ContextMenuStrip _menu;
     private static Control _invoker;
 
@@ -27,6 +27,7 @@ public static class Tray
         _report = new ToolStripMenuItem("", null, (_, _) => ReportsForm.Open());
         _shot = new ToolStripMenuItem("", null, (_, _) => _invoker.BeginInvoke(() => { _menu.Close(); Thread.Sleep(250); Screenshot.Capture(false); }));
         _shotRegion = new ToolStripMenuItem("", null, (_, _) => _invoker.BeginInvoke(() => { _menu.Close(); Thread.Sleep(250); Screenshot.Capture(true); }));
+        _avrech = new ToolStripMenuItem("", null, (_, _) => AppsApi.OpenAvrech());
         _unlockPw = new ToolStripMenuItem("", null, (_, _) => PasswordAction(false));
         _maint = new ToolStripMenuItem("", null, (_, _) => PasswordAction(true));
         _maintEnd = new ToolStripMenuItem("", null, (_, _) => Kiosk.EndMaintenance());
@@ -52,7 +53,7 @@ public static class Tray
             foreach (ToolStripItem x in wm.DropDownItems)
                 if (x is ToolStripMenuItem m && m.Tag is int sz) m.Checked = sz == Config.Get("watermark.size", 112);
         };
-        menu.Items.AddRange(new ToolStripItem[] { _unlockPw, _maint, _maintEnd, _about, _changelog, _report, _shot, _shotRegion, wm, _install, _plugins, _unpair, _lang, new ToolStripSeparator(), _exit });
+        menu.Items.AddRange(new ToolStripItem[] { _unlockPw, _maint, _maintEnd, _about, _changelog, _report, _shot, _shotRegion, wm, _install, _plugins, _unpair, _lang, new ToolStripSeparator(), _avrech, _exit });
 
         foreach (var (item, glyph) in new (ToolStripItem, string)[] { (_unlockPw, ""), (_maint, ""), (_maintEnd, ""), (_about, ""), (_changelog, ""), (_report, ""), (_shot, ""), (_shotRegion, ""),
                      (wm, ""), (_install, ""), (_plugins, ""), (_unpair, ""), (_lang, ""), (_exit, "") })
@@ -170,6 +171,7 @@ public static class Tray
         _changelog.Text = Lang.T("יומן שינויים (מקומי)…", "Changelog (offline)…");
         _report.Text = Lang.T("דיווחים: מה נשלח / הוספת תיאור…", "Reports: what was sent / add a description…");
         _install.Text = Lang.T("התקן/עדכן את התוספים באוצריא", "Install/update the plugins in Otzaria");
+        _avrech.Text = Lang.T("אברך: חיוג, חברותא ושיעורים", "Avrech: calls and study");
         _lang.Text = Lang.T("English", "עברית");
         _unpair.Text = Lang.T("צימוד תוספים…", "Plugin pairing…");
         _exit.Text = Lang.T("יציאה", "Exit");

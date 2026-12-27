@@ -19,6 +19,7 @@ public static class PhoneBookApi
     {
         Server.Route("/phone/devices", async _ => new { devices = await Devices() });
         Server.Route("/phone/contacts", b => Read(b, false));
+        Server.Route("/phone/contacts/diburit", _ => FromDiburit());
         Server.Route("/phone/calls", b => Read(b, true));
     }
 
@@ -74,6 +75,37 @@ public static class PhoneBookApi
             throw new BridgeException("phone_cut", "החיבור לטלפון נקטע באמצע. מנסים שוב", 409);
         }
         finally { One.Release(); }
+    }
+
+    /// <summary>אנשי הקשר שכבר נמצאים בתוכנה "דיבורית" במחשב הזה, בלי לקרוא שוב מהטלפון</summary>
+    private static async Task<object> FromDiburit()
+    {
+        if (Kiosk.IsActive) throw new BridgeException("locked", "המחשב נעול על אוצריא. הפעולה אינה זמינה בזמן נעילה", 423);
+        string f = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KosherDialer", "contacts.json");
+        if (!File.Exists(f)) throw new BridgeException("no_diburit", "לא נמצאו במחשב אנשי קשר של ״דיבורית״", 409);
+        await Allow();
+        try { return new { contacts = DiburitContacts(await File.ReadAllTextAsync(f)).Select(c => new { name = c.Name, numbers = new[] { c.Number } }).ToList() }; }
+        catch (Exception ex) when (ex is JsonException or IOException) { Config.Log("phonebook diburit: " + ex.GetType().Name); throw new BridgeException("no_diburit", "לא ניתן לקרוא את אנשי הקשר של ״דיבורית״", 409); }
+    }
+
+    /// <summary>כל רשומה שיש בה name ו-number, בכל עומק, חוץ מיומן השיחות</summary>
+    public static List<(string Name, string Number)> DiburitContacts(string json)
+    {
+        var o = new List<(string, string)>();
+        void Walk(JsonElement e)
+        {
+            if (e.ValueKind == JsonValueKind.Array) { foreach (var x in e.EnumerateArray()) Walk(x); return; }
+            if (e.ValueKind != JsonValueKind.Object) return;
+            if (e.TryGetProperty("number", out var n) && n.ValueKind == JsonValueKind.String && e.TryGetProperty("name", out var m) && m.ValueKind == JsonValueKind.String)
+            {
+                if (o.Count < 20000 && n.GetString().Trim().Length > 0 && m.GetString().Trim().Length > 0) o.Add((m.GetString().Trim(), n.GetString().Trim()));
+                return;
+            }
+            foreach (var p in e.EnumerateObject()) if (p.Name != "calls") Walk(p.Value);
+        }
+        using var d = JsonDocument.Parse(json);
+        Walk(d.RootElement);
+        return o.Distinct().ToList();
     }
 
     private static async Task Allow()
