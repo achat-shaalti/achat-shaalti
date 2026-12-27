@@ -322,6 +322,14 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 | `/study/unlock` | `{ grant }` | כמו status |
 | `/study/ring` | `{ seconds: 1–30 (6), volume?: 0–100 }` | `{ ringing }`. לא דורש `grant`. העוצמה חוזרת בסוף הצלצול |
 | `/study/ring/stop` | `{}` | `{ ok }` |
+| `/study/wake` | `{ items: [{ at: "YYYY-MM-DDTHH:MM:SS" (שעון המחשב), text?, seconds?: 1–30 (20), volume? }] }` | `{ count, next, supported }`. מחליף את כל הרשימה. עד 20 פריטים, עד 7 ימים קדימה; פריט בשבת, בחג או בערבם מ־12:00 נשמט. לא דורש `grant`. מ־1.0.13 |
+| `/study/wake/status` | `{}` | כמו `/study/wake` |
+| `/phone/status` | `{}` | `{ available }`: יש במחשב יישום שמטפל ב־`tel:`. מ־1.0.13 |
+| `/phone/call` | `{ number }` | `{ dialed }`. פותח את ״קישור לטלפון״ עם המספר. שגיאות: `bad_request`, `no_phone`, `locked` |
+| `/rec/start` | `{ name?, system?: true }` | `{ recording, file, seconds, system, warning, folder }`. בפעם הראשונה נפתח חלון אישור. WAV ‏16kHz מונו, עד 4 שעות. שגיאות: `forbidden`, `busy`, `no_mic` |
+| `/rec/stop` | `{}` | `{ stopped, file, name, seconds, silent }` |
+| `/rec/status` | `{}` | כמו start |
+| `/rec/folder` | `{}` | `{ path }`. פותח את התיקייה בסייר. `locked` בזמן נעילה |
 
 - נעילה שלא הוארכה משתחררת מעצמה. זו נעילה רכה, גם כשרכיב ההקשחה מותקן.
 - אין נעילה ואין צלצול בשבת וביום טוב, מ־12:00 בערב ועד 21:00 במוצאי היום (בחו"ל עד חצות).
