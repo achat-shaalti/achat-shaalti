@@ -274,7 +274,7 @@
       }
       var ext = FX.extOf(entry.name);
       var base = ext ? entry.name.slice(0, -(ext.length + 1)) : entry.name;
-      var c = await FX.callHost('fs.commitUserFileWrite', { writeToken: w.writeToken, suggestedName: base + FX.t(' - עותק'), extension: ext || undefined, title: FX.t('שמירת עותק') });
+      var c = await FX.callHost('fs.commitUserFileWrite', { writeToken: w.writeToken, suggestedName: base + FX.l(' - עותק', ' - copy'), extension: ext || undefined, title: FX.t('שמירת עותק') });
       return c && !c.cancelled;
     },
 

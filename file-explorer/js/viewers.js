@@ -46,8 +46,8 @@
       '<div class="fx-viewer" role="dialog" aria-modal="true" aria-label="' + FX.esc(entry.name) + '">' +
       '<div class="fx-vbar">' +
       '<button class="icon-btn" data-v="close" title="' + FX.t('סגירה') + ' (Esc)" aria-label="' + FX.t('סגירה') + '">' + ic('close') + '</button>' +
-      '<button class="icon-btn" data-v="prev" title="' + FX.t('הקובץ הקודם') + ' (Alt+→)" aria-label="' + FX.t('הקובץ הקודם') + '" hidden>' + ic('chevron') + '</button>' +
-      '<button class="icon-btn" data-v="next" title="' + FX.t('הקובץ הבא') + ' (Alt+←)" aria-label="' + FX.t('הקובץ הבא') + '" hidden><span style="display:inline-flex;transform:scaleX(-1)">' + ic('chevron') + '</span></button>' +
+      '<button class="icon-btn" data-v="prev" title="' + FX.l('הקובץ הקודם', 'Previous file') + ' (Alt+→)" aria-label="' + FX.l('הקובץ הקודם', 'Previous file') + '" hidden>' + ic('chevron') + '</button>' +
+      '<button class="icon-btn" data-v="next" title="' + FX.l('הקובץ הבא', 'Next file') + ' (Alt+←)" aria-label="' + FX.l('הקובץ הבא', 'Next file') + '" hidden><span style="display:inline-flex;transform:scaleX(-1)">' + ic('chevron') + '</span></button>' +
       '<b class="fx-vtitle" title="' + FX.esc(entry.name) + '">' + FX.esc(entry.name) + '</b>' +
       '<span class="fx-vtools">' + (opts.tools || '') + '</span>' +
       (opts.canOpen ? '<button class="btn btn-text" data-v="ext">' + ic('open') + FX.t('פתיחה ביישום') + '</button>' : '') +

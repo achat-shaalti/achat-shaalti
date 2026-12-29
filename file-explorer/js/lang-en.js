@@ -584,7 +584,6 @@
     'תיקיות הגישה המהירה בספריית אוצריא': 'Quick-access folders in the Otzaria library',
     'תיקיות הגישה המהירה מוצגות בספרייה תחת "סייר קבצים", ולחיצה פותחת אותן בסייר. רק התיקיות — לא הקבצים.': 'Quick-access folders are shown in the library under "File Explorer", and clicking opens them in the Explorer. Folders only — not the files.',
     'תשובה לא צפויה מ-network.fetchStream': 'Unexpected response from network.fetchStream',
-    ' - עותק': ' - copy',
     'ההערה נשלחת לצוות אוצריא ולמפתח התוסף דרך מערכת הדיווח של אוצריא, וגם כ-issue ציבורי בגיטהאב של התוסף (פרטים אישיים מוסתרים). לפני השליחה תוצג בקשת אישור.': 'The note is sent to the Otzaria team and the plugin developer through Otzaria\'s reporting system, and also as a public issue on the plugin\'s GitHub (personal details are hidden). A confirmation prompt is shown before sending.',
     'סיסמה שגויה (בדמה: 1234)': 'Wrong password (in the demo: 1234)',
     'יש להזין נתיב מלא, למשל C:\\Users\\שם\\Desktop': 'Enter a full path, e.g. C:\\Users\\Name\\Desktop'
@@ -595,13 +594,10 @@
     'השלמת התרגום לאנגלית: יומן השינויים, מצב הנעילה, הודעות המשוב, שמירת עותק וכפתור החלפת השפה': 'More of the English translation: the changelog, the lock status, feedback messages, saving a copy and the language button',
     'מסך פתיחה': 'Splash screen',
     'הסמל בגדול לשנייה בפתיחת הסייר': 'Large logo for a second when the explorer opens',
-    'מוצג': 'Shown',
     'חיפוש הגדרה': 'Search settings',
     'החיבור אושר אבל הגשר לא קיבל אותו. יש לסגור ולפתוח מחדש את אחת שאלתי ולנסות שוב': 'The connection was approved but the bridge did not accept it. Close and reopen Achat Sha\'alti and try again',
     'מצב נוכחי:': 'Current mode:',
-    'נעול': 'Locked',
     'מוגבל לתיקיות שנבחרו': 'Restricted to the chosen folders',
-    'פתוח': 'Open',
     '(המחשב פתוח זמנית)': ' (the computer is temporarily unlocked)',
     'גשר: לא ידוע': 'Bridge: unknown',
     'לא ניתן לפתוח קישור. הטקסט הועתק ללוח — אפשר להדביק ב-': 'Could not open the link. The text was copied to the clipboard — you can paste it at ',
@@ -637,9 +633,6 @@
     'עיצוב סרגל צד בסגנון אוצריא ושיפורי מראה.': 'Otzaria-style side panel design and appearance improvements.',
     'סמל אודות בסרגל העליון.': 'About icon in the top bar.',
     'החלפת שפה': 'Switch language',
-    '- עותק': '- copy',
-    'הקובץ הקודם': 'Previous file',
-    'הקובץ הבא': 'Next file',
     'כשעוברים לכרטיסייה אחרת באוצריא ההשמעה נעצרת וממשיכה כשחוזרים. להשמעה ברקע — פתיחה ביישום (הכפתור למעלה).': 'When you switch to another tab in Otzaria, playback pauses and resumes when you return. To play in the background — open in an app (button above).'
   });
 })();
