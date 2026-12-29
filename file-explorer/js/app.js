@@ -1877,6 +1877,7 @@
     try { await window.I18N.init(payload); } catch (e) { /* נשארים בעברית */ }
     var lb = $('fx-lang');
     lb.textContent = window.I18N.toggleLabel();
+    if (window.I18N.toggleTitle) { lb.title = window.I18N.toggleTitle(); lb.setAttribute('aria-label', lb.title); }
     lb.addEventListener('click', function () { window.I18N.toggle(); });
     loadPrefs();
     $('fx-hidden').classList.toggle('on', S.showHidden);

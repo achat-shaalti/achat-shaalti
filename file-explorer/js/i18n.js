@@ -136,6 +136,7 @@
     try { localStorage.setItem(KEY, l); } catch (e) { /* כלום */ }
     location.reload();
   };
-  I.toggleLabel = function () { return lang === 'en' ? 'עברית' : 'English'; };
+  I.toggleLabel = function () { return lang === 'en' ? 'Hebrew' : 'English'; };
+  I.toggleTitle = function () { return lang === 'en' ? 'Switch to Hebrew' : 'החלפת שפה'; };
   I.toggle = function () { I.set(lang === 'en' ? 'he' : 'en'); };
 })();
