@@ -12,7 +12,7 @@
   var REPO = 'achat-shaalti/achat-shaalti';
   /* 04.11: גרסת הגשר בכל דיווח (בנוסף לגרסת התוסף) */
   async function bridgeLine(b) {
-    if (!b || !b.probe) return 'גשר: לא ידוע';
+    if (!b || !b.probe) return t('גשר: לא ידוע');
     try { var h = await b.probe(); return h && h.version ? 'גשר: ' + h.version + (b.isDemo ? ' (לא מחובר)' : '') : 'גשר: לא מחובר'; }
     catch (e) { return 'גשר: לא מחובר'; }
   }
@@ -37,7 +37,7 @@
     if (!r) return;
     try { await navigator.clipboard.writeText(details); } catch (e) { /* לא חובה */ }
     var url = 'https://github.com/' + REPO + '/issues/new?title=' + encodeURIComponent(title || 'דיווח') + '&body=' + encodeURIComponent(details.slice(0, 1800));
-    if (!(await openUrl(url))) ui.toast('לא ניתן לפתוח קישור. הטקסט הועתק ללוח — אפשר להדביק ב-github.com/' + REPO + '/issues', 'info');
+    if (!(await openUrl(url))) ui.toast(t('לא ניתן לפתוח קישור. הטקסט הועתק ללוח — אפשר להדביק ב-') + 'github.com/' + REPO + '/issues', 'info');
   };
   /* מתג בהגדרות: דיווח קריסות אוטומטי (ברירת מחדל: פעיל; אוצריא תמיד מבקשת אישור לפני שליחה) */
   FB.crashEnabled = function () { try { return localStorage.getItem('fb.crashOff') !== '1'; } catch (e) { return true; } };
