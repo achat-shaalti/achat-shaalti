@@ -20,6 +20,20 @@ public class PhoneBookTests
         Assert.Equal(new[] { "0501111111", "031234567" }, l[0].Numbers);
     }
 
+    [Theory]
+    [InlineData("URL CHARSET=UTF-8", "")]
+    [InlineData("URL;CHARSET=UTF-8:", "")]
+    [InlineData("URL CHARאיצה\0", "איצה")]
+    [InlineData("URL CHARSET=UTF-8 כהן", "כהן")]
+    [InlineData("דוד לוי", "דוד לוי")]
+    [InlineData("URBAN", "URBAN")]
+    [InlineData("URL Shop", "URL Shop")]
+    public void Leftover_field_is_not_a_name(string raw, string name) => Assert.Equal(name, VCard.CleanName(raw));
+
+    [Fact]
+    public void Call_with_a_leftover_field_has_no_name() =>
+        Assert.Equal("", Assert.Single(VCard.Read(Encoding.UTF8.GetBytes("BEGIN:VCARD\r\nVERSION:2.1\r\nN;CHARSET=UTF-8:;URL;CHARSET=UTF-8\r\nTEL:035161444\r\nX-IRMC-CALL-DATETIME;RECEIVED:\r\nEND:VCARD\r\n"))).Name);
+
     [Fact]
     public void Calls_give_kind_and_time()
     {
