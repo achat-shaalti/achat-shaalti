@@ -10,7 +10,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>OtzariaBridge</AssemblyName>
     <RootNamespace>OtzariaBridge</RootNamespace>
-    <Version>1.0.19</Version>
+    <Version>1.0.20</Version>
     <Product>אחת שאלתי</Product>
     <AssemblyTitle>אחת שאלתי - תוכנת חסימת מחשב לתוכנות תורניות בלבד</AssemblyTitle>
     <Company>גמח תורת אסתר</Company>
@@ -61,6 +61,8 @@
     <!-- יומן השינויים מוטמע, כדי שיהיה זמין במגש בלי רשת -->
     <EmbeddedResource Include="..\CHANGELOG.md" LogicalName="CHANGELOG.md" />
     <EmbeddedResource Include="..\assets\icon-source.png" LogicalName="brand-1024.png" />
+    <!-- הכפתור "אברך" בוורד. המקור והבנייה: Hadabadra/Prayer-pointA, ענף כולל, tools/word/build.py -->
+    <EmbeddedResource Include="..\assets\avrech.dotm" LogicalName="avrech.dotm" />
   </ItemGroup>
 
   <!-- חושף internal (למשל Kiosk.NormalizeRecovery) לפרויקט הבדיקות בלבד -->
