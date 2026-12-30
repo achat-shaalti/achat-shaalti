@@ -8,3 +8,8 @@
 - **תרומות חדשות מהמעבר והלאה:** מתקבלות תחת PolyForm Noncommercial (הרישיון הנכנס זהה לרישיון היוצא).
 - **צד שלישי:** pdf.js (Apache-2.0), jszip (MIT/GPL), Zmanim/KosherJava (LGPL-2.1). כל אחד נשאר תחת הרישיון שלו.
 - **OCR:** קבצי המנוע של Microsoft (oneocr.dll, onnxruntime.dll, oneocr.onemodel) נטענים ממערכת ההפעלה ואינם מופצים עם התוכנה.
+
+## 1.0.17 — חלון ״אחת שאלתי״
+- **Microsoft.Web.WebView2** (NuGet), רישיון BSD-3-Clause של Microsoft. המנוע עצמו הוא רכיב של Windows ואינו נארז.
+- **אוצריא:** הגרסה הנוכחית ברישיון Personal Use 1.0, שאינו מתיר להשתמש בקוד במוצר שמופץ. לכן לא הועתק ממנה קוד: `bridge/Home` נכתב מאפס לפי התיעוד הציבורי לתוספים.
+

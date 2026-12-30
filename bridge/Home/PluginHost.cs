@@ -163,7 +163,8 @@ internal sealed class PluginHost : IDisposable
                 if (HomeForm.Installed().All(x => x.Id != to)) throw new ApiError("error.not_found", "התוסף אינו מותקן");
                 await _form.OpenTab("plugin:" + to, p["param"], Manifest.Id); return true;
             case "plugin.openSelf": await _form.OpenTab("plugin:" + Manifest.Id, p["param"]); return true;
-            case "plugin.setRestoreState": case "plugin.backgroundDone": return true;
+            case "plugin.setRestoreState": case "plugin.backgroundDone": case "ui.setTabInfo": return true;
+            case "settings.get": return null;
             case "feedback.report": return await Report(p);
             case "fs.pickUserFile": Need("fs.user_files.read"); return Pick(p);
             case "fs.resolveFileUrl": Need("fs.user_files.read"); return FileNode(S(p, "token"));

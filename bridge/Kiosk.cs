@@ -399,6 +399,8 @@ public static partial class Kiosk
     private static object Status() => new
     {
         active = IsActive,
+        version = Program.Version,
+        stateCorrupt = Config.CorruptNoBackup,
         hasPassword = HasPassword,
         strict = SecBool("kiosk.strict", false, true),
         autoStartBridge = Installer.HasAutoStart(),
