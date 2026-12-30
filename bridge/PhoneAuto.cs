@@ -55,7 +55,7 @@ public static class PhoneAuto
         var l = new List<(long, long)>();
         if (b.ValueKind != JsonValueKind.Object || !b.TryGetProperty("windows", out var w) || w.ValueKind != JsonValueKind.Array) return l;
         foreach (var x in w.EnumerateArray().Take(100))
-            if (x.ValueKind == JsonValueKind.Array && x.GetArrayLength() == 2 && x[0].TryGetInt64(out long f) && x[1].TryGetInt64(out long t) && t > f && t - f <= 24 * 60) l.Add((f, t));
+            if (x.ValueKind == JsonValueKind.Array && x.GetArrayLength() == 2 && x[0].ValueKind == JsonValueKind.Number && x[1].ValueKind == JsonValueKind.Number && x[0].TryGetInt64(out long f) && x[1].TryGetInt64(out long t) && t > f && t - f <= 24 * 60) l.Add((f, t));
         return l;
     }
     public static bool InWindow(IEnumerable<string> saved, DateTime utc)
