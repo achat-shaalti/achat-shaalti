@@ -199,6 +199,7 @@ public static class PhoneAuto
     private static async Task Handle(string number)
     {
         string greet = await GreetingFile(); // לפני המענה: אם אין מה להשמיע, לא עונים
+        PhoneLine.Own();
         if (await PhoneLine.Ask("answer", "answer") != "Succeeded") return;
         for (int i = 0; i < 40 && !Talking(); i++) await Task.Delay(250);
         if (!Talking()) return;

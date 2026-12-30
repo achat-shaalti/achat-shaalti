@@ -6,6 +6,15 @@ namespace OtzariaBridge.Tests;
 public class PhoneLineTests
 {
     [Theory]
+    [InlineData("Talking", false, false, true, true)]
+    [InlineData("Dialing", false, false, true, true)]
+    [InlineData("Incoming", false, false, true, false)]
+    [InlineData("Talking", true, false, true, false)]
+    [InlineData("Talking", false, true, true, false)]
+    [InlineData("Talking", false, false, false, false)]
+    public void Sound_stays_on_the_phone_for_its_own_calls(string status, bool own, bool done, bool stay, bool want) => Assert.Equal(want, PhoneLine.KeepOnPhone(status, own, done, stay));
+
+    [Theory]
     [InlineData(19045, 1, true, false, "windows")]
     [InlineData(26100, 10250, true, true, "windows_bug")]
     [InlineData(26100, 10253, true, true, "")]

@@ -394,6 +394,10 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 | `/word/install` | | אישור במחשב, ואז `{installed, restart}` |
 | `/word/remove` | | `{installed:false}` |
 
+| `/phone/line/hold` | `{on}` | המתנה או חזרה לשיחה |
+| `/phone/line/prefs` | `{stay?}` | `{stay}`: בשיחה שהתחילה או נענתה בטלפון, הקול נשאר בו (ברירת המחדל) |
+
+* `/phone/line/status` מחזיר גם `own`: השיחה חויגה או נענתה מהמחשב.
 * זמני התפילות: נדרים פלוס – פרויקט זמני תפילות הארצי. חובה להציג את המקור ליד הנתונים. מבנה הנתונים נלמד מ־MapsOffline מאת יוסי מחשבים.
 * `/phone/profile` ניסיוני: בתקן השיחות של Bluetooth אין פקודה כזאת. מנסים `AT+CALM` בערוץ הנתונים, ו־ADB כשהוא מותקן במקומו הרשמי והטלפון אישר אותו.
 * `assets/avrech.dotm` נבנה בריפו Prayer-pointA, ענף `כולל`, `tools/word/build.py`. הגשר אינו משנה את הגדרות המאקרו של וורד.
