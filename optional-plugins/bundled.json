@@ -5,8 +5,8 @@
     "repo": "Hadabadra/Prayer-pointA",
     "ref": "כולל",
     "dir": "src",
-    "commit": "7a0133d2a748a52e7e56cceaf90918610aaf113b",
-    "version": "0.18.1"
+    "commit": "b95c4db7b5c0652fabcca0666d09ddac906a3859",
+    "version": "0.20.0"
   },
   {
     "file": "otzaria-screensaver.otzplugin",
@@ -43,5 +43,23 @@
     "url": "https://github.com/Hadabadra/KLI-MULON/releases/download/v4.38.0/milon-klei-kodesh-4.38.0.otzplugin",
     "sha256": "b1a864c25ae8439dbce2ae24b27b0d05b78d8105fe8ea937c597a77124c47994",
     "version": "4.38.0"
+  },
+  {
+    "file": "pdf-viewer.otzplugin",
+    "id": "com.chadbedera.pdfviewer",
+    "repo": "Hadabadra/pdf-viewer",
+    "ref": "main",
+    "dir": "",
+    "commit": "65b3fa4a8a6ef9fff0517d11eafc23bddffe8e7c",
+    "version": "6.5.0"
+  },
+  {
+    "file": "pdf-ocr-library.otzplugin",
+    "id": "com.chadbedera.pdfocrlibrary",
+    "repo": "Hadabadra/pdf-ocr-library",
+    "ref": "main",
+    "dir": "",
+    "commit": "4e6389a6f8dd39d40987e608d482b48d4f1f5396",
+    "version": "4.4.2"
   }
 ]

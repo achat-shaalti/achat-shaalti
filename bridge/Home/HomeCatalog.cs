@@ -25,6 +25,7 @@ public static class HomeCatalog
         new("milon-klei-kodesh", "לשון הקודש", "Leshon HaKodesh", "Hadabadra/KLI-MULON", null, null, @"^milon-klei-kodesh-(\d+\.\d+\.\d+)\.otzplugin$", true, "מילון לשון הקודש"),
         new("com.chadbedera.madaeihatanach", "עינים למקרא", "Einayim LaMikra", "Hadabadra/madaei-hatanach", null, null, @"^com\.chadbedera\.madaeihatanach-(\d+\.\d+\.\d+)\.otzplugin$", true, "אישים, מקומות ומפות בתנ״ך"),
         new("reading-mode-plugin", "מצב קריאה", "Reading Mode", "Hadabadra/Reading-mode", "main", "src", null, true, "קריאה נוחה של ספר"),
+        new("com.chadbedera.pdfviewer", "צופה PDF+OCR", "PDF+OCR Viewer", "Hadabadra/pdf-viewer", "main", "", null, false, "קריאת PDF, תמונות ומסמכים, עם זיהוי טקסט"),
         new("com.chadbedera.pdfocrlibrary", "ספריית PDF+OCR", "PDF+OCR Library", "Hadabadra/pdf-ocr-library", "main", "", null, false, "קריאת PDF וזיהוי טקסט"),
     };
 

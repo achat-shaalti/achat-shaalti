@@ -10,7 +10,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>OtzariaBridge</AssemblyName>
     <RootNamespace>OtzariaBridge</RootNamespace>
-    <Version>1.0.17</Version>
+    <Version>1.0.18</Version>
     <Product>אחת שאלתי</Product>
     <AssemblyTitle>אחת שאלתי - תוכנת חסימת מחשב לתוכנות תורניות בלבד</AssemblyTitle>
     <Company>גמח תורת אסתר</Company>
@@ -54,6 +54,7 @@
     <!-- תוספים נוספים שמותקנים רק לפי קוד שהוזן במתקין (ר' Installer.InstallExtraPlugins) -->
     <EmbeddedResource Include="..\mail-plugin\dist\*.otzplugin" LogicalName="extra.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Home\shell.html" LogicalName="home.shell.html" />
+    <EmbeddedResource Include="Home\phone.js" LogicalName="home.phone.js" />
     <EmbeddedResource Include="Home\sdk.js" LogicalName="home.sdk.js" />
     <!-- רכיב השיחות (phone-line), נבנה לפני הגשר. מותקן רק כשהמשתמש מבקש חיוג ישיר (ר' PhoneLineApi.Setup) -->
     <EmbeddedResource Include="..\phone-line\out\HfpBridge.exe;..\phone-line\AppxManifest.xml;..\phone-line\logo.png" LogicalName="phoneline.%(Filename)%(Extension)" />

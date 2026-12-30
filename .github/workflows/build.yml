@@ -119,10 +119,11 @@ jobs:
           $pv = $env:PV
           # 11.2026 (עצירה): גרסה עגולה יציבה במניפסט (4.0.0) גוברת על גרסת הבנייה כשהיא גבוהה ממנה — אחרת אוצריא
           # מסרבת להתקין מעל 3.x שבחנות. כשגרסת הבנייה תעלה מעליה, חוזרים אוטומטית למספור הבנייה.
-          $mv = (Get-Content file-explorer/manifest.json -Raw | ConvertFrom-Json).version
-          if ([version]$mv -gt [version]$pv) { $pv = $mv }
+          # כל תוסף לפי המניפסט שלו: עד 1.0.17 שניהם קיבלו את הגרסה של הסייר, וההגדרות נארזו במספר ישן
           foreach ($f in @("file-explorer/manifest.json", "system-settings/manifest.json")) {
-            (Get-Content $f -Raw) -replace '"version":\s*"[^"]*"', ('"version": "' + $pv + '"') | Set-Content $f -Encoding utf8NoBOM -NoNewline
+            $mv = (Get-Content $f -Raw | ConvertFrom-Json).version
+            $v = if ([version]$mv -gt [version]$pv) { $mv } else { $pv }
+            (Get-Content $f -Raw) -replace '"version":\s*"[^"]*"', ('"version": "' + $v + '"') | Set-Content $f -Encoding utf8NoBOM -NoNewline
           }
           Get-Content file-explorer/manifest.json | Select-String '"version"'
           Get-Content system-settings/manifest.json | Select-String '"version"'
