@@ -382,3 +382,18 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 
 **מגבלה:** `PhoneCall` של Windows אינו נותן לתוכנה גישה לזרם הקול. ההודעה מושמעת ברמקול ונקלטת במיקרופון, והמתקשר מוקלט מהצליל של המחשב.
 
+## פעולות ל״אברך״ 0.22.0 (`bridge/AvrechApi.cs`, מ־1.0.20)
+
+| נתיב | גוף | תשובה |
+|---|---|---|
+| `/app/otzaria` | `{path}` כגון `open/calendar`, `open/gematria?q=…` | `{opened}`. רק מסכים מרשימה סגורה; `open/plugin` והתקנת תוסף נדחים. |
+| `/web/minyan` | `{lat, lng, km}` (עד 10 ק״מ) | `{source, minyanim:[{id, name, address, km, prayer, time, hall}]}` ל־24 השעות הבאות |
+| `/web/minyan` | `{id}` | `{source, message, minyanim:[{prayer, time, days, hall, note}]}`. `days` באותיות אבגדהוש |
+| `/phone/profile` | `{mode: silent\|vibrate\|normal, id?}` | `{done, by: bluetooth\|adb}` או `not_supported` |
+| `/word/status` | | `{word, installed}` |
+| `/word/install` | | אישור במחשב, ואז `{installed, restart}` |
+| `/word/remove` | | `{installed:false}` |
+
+* זמני התפילות: נדרים פלוס – פרויקט זמני תפילות הארצי. חובה להציג את המקור ליד הנתונים. מבנה הנתונים נלמד מ־MapsOffline מאת יוסי מחשבים.
+* `/phone/profile` ניסיוני: בתקן השיחות של Bluetooth אין פקודה כזאת. מנסים `AT+CALM` בערוץ הנתונים, ו־ADB כשהוא מותקן במקומו הרשמי והטלפון אישר אותו.
+* `assets/avrech.dotm` נבנה בריפו Prayer-pointA, ענף `כולל`, `tools/word/build.py`. הגשר אינו משנה את הגדרות המאקרו של וורד.

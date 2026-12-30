@@ -81,6 +81,7 @@ public static class Server
         ChavrutaApi.Register(); PhoneBookApi.Register(); PhoneLineApi.Register(); PhoneAuto.Register(); AppsApi.Register(); StudyWake.Register(); // חיוג, אנשי קשר, הקלטה והערה משינה ל"אברך"
         HomeApi.Register();     // חלון "אחת שאלתי": אתרים ותוספים, גם בלי אוצריא
         StudyApi.Register();    // #467: צלצול ונעילה לפי בקשת תוסף שהמנהל אישר
+        AvrechApi.Register();   // מסכים של אוצריא, זמני תפילות, שקט בטלפון וכפתור בוורד ל"אברך" 0.22.0
         WebApi.Register();      // המכלול / ויקיפדיה ותמונות עבור התוספים (docs/BRIDGE_API.md)
 
         int port = FindPort();
