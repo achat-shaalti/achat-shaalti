@@ -10,7 +10,7 @@
     <Nullable>disable</Nullable>
     <AssemblyName>OtzariaBridge</AssemblyName>
     <RootNamespace>OtzariaBridge</RootNamespace>
-    <Version>1.0.16</Version>
+    <Version>1.0.17</Version>
     <Product>אחת שאלתי</Product>
     <AssemblyTitle>אחת שאלתי - תוכנת חסימת מחשב לתוכנות תורניות בלבד</AssemblyTitle>
     <Company>גמח תורת אסתר</Company>
@@ -39,6 +39,8 @@
     <PackageReference Include="Zmanim" Version="1.5.0" />
     <!-- ענף mail-plugin: קבלת דואר (IMAP) לתוסף "דואר" — bridge/MailApi.cs. MailKit/MimeKit, רישיון MIT -->
     <PackageReference Include="MailKit" Version="4.8.0" />
+    <!-- חלון "אחת שאלתי" (bridge/Home): הדפדפן של Windows. רישיון BSD-3 של Microsoft -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <PackageReference Include="Interop.UIAutomationClient" Version="10.19041.0" />
     <!-- נעוץ במפורש: אחרת ה-SDK מוסיף גרסה לפי ה-SDK המותקן (שונה בין מחשב ל-runner) וקובץ הנעילה נכשל ב-CI -->
     <PackageReference Include="Microsoft.NET.ILLink.Tasks" Version="8.0.31" PrivateAssets="all" />
@@ -51,6 +53,8 @@
     <EmbeddedResource Include="..\optional-plugins\*.otzplugin" LogicalName="optional.%(Filename)%(Extension)" />
     <!-- תוספים נוספים שמותקנים רק לפי קוד שהוזן במתקין (ר' Installer.InstallExtraPlugins) -->
     <EmbeddedResource Include="..\mail-plugin\dist\*.otzplugin" LogicalName="extra.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Home\shell.html" LogicalName="home.shell.html" />
+    <EmbeddedResource Include="Home\sdk.js" LogicalName="home.sdk.js" />
     <!-- רכיב השיחות (phone-line), נבנה לפני הגשר. מותקן רק כשהמשתמש מבקש חיוג ישיר (ר' PhoneLineApi.Setup) -->
     <EmbeddedResource Include="..\phone-line\out\HfpBridge.exe;..\phone-line\AppxManifest.xml;..\phone-line\logo.png" LogicalName="phoneline.%(Filename)%(Extension)" />
     <!-- יומן השינויים מוטמע, כדי שיהיה זמין במגש בלי רשת -->

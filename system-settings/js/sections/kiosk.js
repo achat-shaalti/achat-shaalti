@@ -619,10 +619,13 @@
   /* ---------- לוח "בריאות ההקשחה" ----------
      רמות: ok (תקין) / warn (שימו לב) / bad (דורש טיפול) / na (לא זמין). הרמה מוצגת גם באייקון וגם במילה, לא רק בצבע.
      שדה שהגשר לא חושף (undefined) = "לא זמין" בעדינות, לא שגיאה. מקורות: ר' docs/ADMIN_UI.md */
-  var LV = { ok: ['check', 'תקין'], warn: ['warning', 'שימו לב'], bad: ['warning', 'דורש טיפול'], na: ['info', 'לא זמין'] };
+  var LV = { ok: ['check', 'תקין'], warn: ['warning', 'שימו לב'], bad: ['warning', 'דורש טיפול'], na: ['info', 'לא זמין'], off: ['info', 'לא הופעל'] };
   function hrow(level, title, detail) { return { l: level, t: title, d: detail }; }
   function healthRows(st, bios, backup) {
-    var h = st.hard || {}, tu = st.tempUnlock || {}, rows = [];
+    var h = st.hard || {}, tu = st.tempUnlock || {}, rows = [], soft = h.installed === false;
+    /* #480: בלי רכיב ההקשחה הגשר מחזיר null בשדות שרק הרכיב יודע. קודם זה הוצג כ„לא זמין”, כאילו יש תקלה */
+    var val = function (a, b) { return a !== undefined && a !== null ? a : b === null ? undefined : b; };
+    var off = function (t, d) { rows.push(hrow('off', t, d)); };
     // 1. שירות ההקשחה
     if (h.installed === undefined) rows.push(hrow('na', 'רכיב ההקשחה (שירות)', 'המידע אינו זמין בגרסת הגשר הזו.'));
     else if (!h.installed) rows.push(hrow('warn', 'רכיב ההקשחה (שירות)', 'לא מותקן. הנעילה פועלת ברמה „רכה” בלבד. אפשר להתקין למטה בחלק „חיבורים, הקשחה ושחזור”.'));
@@ -637,43 +640,46 @@
     else rows.push(hrow('warn', 'נעילה', 'כבויה. המחשב פועל כרגיל עד שתפעילו נעילה.'));
     // 3. בעיות אכיפה
     var iss = h.enforcementIssues || st.enforcementIssues;
-    if (!Array.isArray(iss)) rows.push(hrow('na', 'אכיפת הנעילה', 'הגשר אינו מדווח כרגע על בעיות אכיפה.'));
+    if (!Array.isArray(iss) && soft) off('אכיפת הנעילה', 'נבדקת רק כשרכיב ההקשחה מותקן. בלעדיו הנעילה פועלת ברמה הרכה.');
+    else if (!Array.isArray(iss)) rows.push(hrow('na', 'אכיפת הנעילה', 'הגשר אינו מדווח כרגע על בעיות אכיפה.'));
     else if (iss.length) rows.push(hrow('bad', 'אכיפת הנעילה', 'חסימות שלא הוחלו כראוי (' + iss.length + '). הפעלה מחדש של המחשב או „עדכון” של רכיב ההקשחה בדרך כלל פותרים.'));
     else rows.push(hrow('ok', 'אכיפת הנעילה', 'כל החסימות הוחלו ואומתו.'));
     // 4. קובץ הגדרות וחתימה
-    var corrupt = h.stateCorrupt !== undefined ? h.stateCorrupt : st.stateCorrupt;
-    var seal = h.configSealOk !== undefined ? h.configSealOk : st.configSealOk;
+    var corrupt = val(h.stateCorrupt, st.stateCorrupt);
+    var seal = val(h.configSealOk, st.configSealOk);
     if (corrupt === true) rows.push(hrow('bad', 'קובץ ההגדרות', 'נראה פגום, והנעילה עלולה לחזור להגדרות מחמירות. עיינו ב„מרכז החירום”.'));
     else if (seal === false) rows.push(hrow('bad', 'קובץ ההגדרות', 'חתימת ההגדרות אינה תקינה (ייתכן ששונה ידנית). שמירה מחדש של הגדרות הנעילה תתקן.'));
     else if (corrupt === false && seal === true) rows.push(hrow('ok', 'קובץ ההגדרות', 'תקין וחתום.'));
-    else if (corrupt === false) rows.push(hrow('ok', 'קובץ ההגדרות', 'תקין. מצב החתימה אינו זמין.'));
-    else rows.push(hrow('na', 'קובץ ההגדרות', 'מצב הקובץ והחתימה אינו נחשף כרגע.'));
+    else if (corrupt === false) rows.push(hrow('ok', 'קובץ ההגדרות', soft ? 'תקין. חתימה על ההגדרות מתווספת עם רכיב ההקשחה.' : 'תקין. מצב החתימה אינו זמין.'));
+    else rows.push(hrow('na', 'קובץ ההגדרות', 'הפרט הזה מוצג מגרסה 1.0.17 של „אחת שאלתי”.'));
     // 5. קוד שחזור וקודי גיבוי
-    var hasRec = h.hasRecovery !== undefined ? h.hasRecovery : (st.recoverySaved === undefined ? undefined : !!st.recoverySaved);
+    var hasRec = val(h.hasRecovery, st.recoverySaved === undefined ? undefined : !!st.recoverySaved);
     if (!st.hasPassword) rows.push(hrow('warn', 'קוד שחזור', 'עוד לא הוגדרה סיסמה, ולכן אין קוד שחזור.'));
     else if (hasRec === false) rows.push(hrow('bad', 'קוד שחזור', 'לא נשמר. בלעדיו אי אפשר לבטל נעילה בחירום. צרו קוד חדש דרך „שינוי סיסמה”.'));
     else if (hasRec === true) rows.push(hrow('ok', 'קוד שחזור', 'מוגדר ונשמר.'));
     else rows.push(hrow('na', 'קוד שחזור', 'אינו זמין.'));
     var left = backup ? backup.left : h.backupLeft;
-    if (left === undefined || left === null) rows.push(hrow('na', 'קודי גיבוי', 'מספר הקודים שנותרו אינו זמין.'));
+    if (!st.hasPassword) off('קודי גיבוי', 'יוצרים אותם אחרי שקובעים סיסמת נעילה.');
+    else if (left === undefined || left === null) rows.push(hrow('na', 'קודי גיבוי', 'מספר הקודים שנותרו אינו זמין.'));
     else if (left <= 0) rows.push(hrow('warn', 'קודי גיבוי', 'לא נותרו קודים חד-פעמיים. מומלץ ליצור סט חדש.'));
     else if (left <= 2) rows.push(hrow('warn', 'קודי גיבוי', 'נותרו מעט קודים חד-פעמיים (' + left + '). כדאי ליצור סט חדש.'));
     else rows.push(hrow('ok', 'קודי גיבוי', 'נותרו קודים חד-פעמיים (' + left + ').'));
     // 6. הקשחת אתחול (Safe Mode / WinRE)
     var boot = bios && bios.boot, en = boot && boot.enforcement;
-    if (!boot || boot.error) rows.push(hrow('na', 'הקשחת אתחול (Safe Mode / WinRE)', 'המידע אינו זמין כרגע.'));
+    if (soft && !(en && en.active)) off('הקשחת אתחול (Safe Mode / WinRE)', 'מופעלת עם התקנת רכיב ההקשחה.');
+    else if (!boot || boot.error) rows.push(hrow('na', 'הקשחת אתחול (Safe Mode / WinRE)', 'המידע אינו זמין כרגע.'));
     else if (en && en.incomplete) rows.push(hrow('bad', 'הקשחת אתחול (Safe Mode / WinRE)', 'לא הושלמה. ייתכן שעדיין אפשר להיכנס ל-Safe Mode או לתפריט ההתאוששות.'));
     else if (en && en.active) rows.push(hrow('ok', 'הקשחת אתחול (Safe Mode / WinRE)', 'פעילה: כניסה ל-Safe Mode ולתפריט ההתאוששות חסומה.'));
     else if (en) rows.push(hrow('warn', 'הקשחת אתחול (Safe Mode / WinRE)', 'כבויה. אפשר לעקוף נעילה דרך Safe Mode. היא נדלקת עם התקנת רכיב ההקשחה.'));
     else rows.push(hrow('na', 'הקשחת אתחול (Safe Mode / WinRE)', 'לא דווח מצב אכיפה.'));
     // 7. עדכון (health.ok / rollback)
     var up = h.updateHealth || st.updateHealth;
-    if (up === undefined) rows.push(hrow('na', 'תקינות עדכון אחרון', 'הגשר אינו חושף כרגע את תוצאת בדיקת התקינות אחרי עדכון.'));
+    if (up === undefined || up === null) rows.push(hrow('na', 'תקינות עדכון אחרון', 'הגשר אינו חושף כרגע את תוצאת בדיקת התקינות אחרי עדכון.'));
     else if (up && (up.rollback || up.state === 'rollback')) rows.push(hrow('bad', 'תקינות עדכון אחרון', 'העדכון האחרון נכשל והוחזרה הגרסה הקודמת.'));
     else if (up && (up.ok || up.state === 'healthy')) rows.push(hrow('ok', 'תקינות עדכון אחרון', 'הגרסה החדשה אומתה כתקינה.'));
     else rows.push(hrow('warn', 'תקינות עדכון אחרון', 'ממתין לאישור תקינות אחרי עדכון.'));
     // 8. גרסה
-    var ver = h.version || (SS.bridge.health && SS.bridge.health.version);
+    var ver = st.version || (SS.bridge.health && SS.bridge.health.version) || h.version;
     rows.push(ver ? hrow('ok', 'גרסת הגשר', 'גרסה ' + ver) : hrow('na', 'גרסת הגשר', 'אינה זמינה.'));
     return rows;
   }

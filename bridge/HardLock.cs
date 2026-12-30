@@ -819,6 +819,7 @@ public static class HardLock
                 return 4;
             }
             RegisterMachineRun();
+            HomeFiles.ServiceSync();
 
             string bin = "\"" + ServiceExe + "\" --service";
             if (!exists)
@@ -1180,6 +1181,7 @@ public class HardLockService : ServiceBase
         try
         {
             var g = SvcUpdateGuard.OnStart(HardLock.DataDir, HardLock.ServiceExe, HardLock.ServiceExe + ".old");
+            if (g != SvcUpdateGuard.Outcome.RolledBack) HomeFiles.ServiceSync();
             if (g == SvcUpdateGuard.Outcome.RolledBack) { HardLock.SvcLog("service: הגרסה המעודכנת לא התייצבה — שוחזר ה-exe הקודם, יוצאים להפעלה מחדש"); Environment.Exit(1); }
             if (g == SvcUpdateGuard.Outcome.RollbackFailed) HardLock.SvcLog("service: עדכון ממתין לא התייצב, ושחזור ה-exe הקודם נכשל (ידני: svc-update-pending / .old)");
             if (g == SvcUpdateGuard.Outcome.Counted)

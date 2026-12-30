@@ -22,6 +22,7 @@ public static class ChavrutaApi
     {
         Server.Route("/phone/status", _ => new { available = Handler().Length > 0 });
         Server.Route("/phone/call", Call);
+        Server.Route("/phone/apps", _ => new { apps = DialApps.List().Select(a => new { id = a.Id, name = a.Name }) });
         Server.Route("/rec/start", StartAsync);
         Server.Route("/rec/stop", _ => Recorder.Stop());
         Server.Route("/rec/share", b => new { url = "http://127.0.0.1:" + Program.Port + "/rec/file/" + RecShare.Open(b.Req("file")) });
@@ -77,6 +78,13 @@ public static class ChavrutaApi
     {
         NotLocked();
         string n = CleanNumber(b.Req("number")) ?? throw BridgeException.BadRequest("מספר הטלפון אינו תקין");
+        string app = b.Str("app") ?? "";
+        if (app.Length > 0)
+        {
+            var a = DialApps.List().FirstOrDefault(x => x.Id == app) ?? throw new BridgeException("not_installed", "תוכנת החיוג שנבחרה אינה מותקנת", 409);
+            try { DialApps.Start(a, n); return new { dialed = true, app = a.Name }; }
+            catch (Exception ex) { Config.Log("dial app: " + ex.GetType().Name); throw new BridgeException("no_phone", "תוכנת החיוג לא נפתחה", 409); }
+        }
         try { Process.Start(new ProcessStartInfo("tel:" + n) { UseShellExecute = true })?.Dispose(); }
         catch (Exception ex)
         {

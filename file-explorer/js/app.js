@@ -9,7 +9,8 @@
   FX.l = function (he, en) { return window.I18N && window.I18N.isEn() ? en : he; };
   FX.VERSION = '1.0.5';
   FX.CHANGELOG_URL = 'https://github.com/achat-shaalti/achat-shaalti/blob/main/CHANGELOG.md';
-  FX.BRIDGE_URL = 'https://github.com/achat-shaalti/achat-shaalti/releases/latest';
+  /* קישור ישיר לקובץ (#439): בעמוד ההוצאות יש גם קובצי קוד בזיפ, ומשתמשים הורידו אותם בטעות */
+  FX.BRIDGE_URL = 'https://github.com/achat-shaalti/achat-shaalti/releases/latest/download/OtzariaBridge.exe';
 
   var LS = 'fx.view';
   var S = {

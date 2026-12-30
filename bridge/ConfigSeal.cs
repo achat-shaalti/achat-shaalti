@@ -181,7 +181,7 @@ public static class ConfigSeal
     /// מפתחות שנכללים בחתימה רק כשיש להם ערך (QA-B 3). WHY: הוספה ל-SecurityKeys הייתה משנה את הייצוג הקנוני של כל התקנה קיימת
     /// ופוסלת את החתימה שלה בעדכון (נעילה תקועה); כך config קיים בלי המפתחות האלה נשאר תקף, והוספה ידנית שלהם = אי-התאמה = נסגר.
     /// </summary>
-    public static readonly string[] OptionalSealedKeys = { "fx.policy.mode", "fx.policy.roots", "fx.policy.unlockMinutes", "kiosk.resetOnShutdown" };
+    public static readonly string[] OptionalSealedKeys = { "fx.policy.mode", "fx.policy.roots", "fx.policy.unlockMinutes", "kiosk.resetOnShutdown", "home.sites" };
 
     public const string SealKey = "sec.seal";
 

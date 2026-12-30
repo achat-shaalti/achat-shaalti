@@ -52,6 +52,25 @@ public static class Installer
             "Also install the \"Avrech\" plugin (by Chad Bedara)?\nStudy sessions, goals and planning. Optional."),
     };
 
+    /// <summary>
+    /// לפני ההתקנה: הגרסה האחרונה מ-GitHub. בלי אינטרנט נשאר העותק שהגיע עם ההתקנה.
+    /// WHY: עד 1.0.16 הותקן תמיד העותק המוטמע, שהתיישן בין הוצאה להוצאה.
+    /// </summary>
+    private static void RefreshOptional(string file, string path)
+    {
+        try
+        {
+            var e = HomeCatalog.Find(file.Contains("avrech") ? "com.otzaria.kollel-tracker" : "com.hadbedara.otzaria-screensaver");
+            using var ct = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+            Task.Run(async () =>
+            {
+                var l = await HomeCatalog.CheckAsync(e, ct.Token);
+                if (HomeForm.Newer(l.Version, HomePackage.Read(path).Version)) Config.Log("optional " + e.Id + ": " + await HomeCatalog.DownloadAsync(e, path, ct.Token));
+            }).GetAwaiter().GetResult();
+        }
+        catch (Exception ex) { Config.Log("optional refresh: " + ex.GetType().Name + " " + ex.Message); }
+    }
+
     /// <summary>מציע/מתקין את התוספים המוצעים. ask=true: שאלה כן/לא לכל תוסף (התקנה ידנית); אחרת מתקין רק את מה שסומן במתקין</summary>
     public static void InstallOptionalPlugins(bool ask, string[] args)
     {
@@ -72,6 +91,7 @@ public static class Installer
                     chosen = r == DialogResult.Yes;
                 }
                 if (!chosen) continue;
+                RefreshOptional(p.File, f);
                 Process.Start(new ProcessStartInfo("otzaria://plugin/install-local?path=" + Uri.EscapeDataString(Path.GetFullPath(f))) { UseShellExecute = true });
                 Thread.Sleep(6000);
             }
@@ -160,6 +180,9 @@ public static class Installer
             try { string p = Path.Combine(Path.GetDirectoryName(ShortcutPath)!, old); if (File.Exists(p)) File.Delete(p); } catch { }
         try { CreateShortcut(); }
         catch (Exception ex) { Config.Log("shortcut: " + ex.Message); }
+        HomeFiles.Refresh();
+        try { if (File.Exists(HomeFiles.Exe)) CreateShortcut(HomeShortcut, HomeFiles.Exe, "", Lang.T("אתרים, תוכנות ותוספים תורניים, גם בלי אוצריא", "Torah sites, programs and plugins")); }
+        catch (Exception ex) { Config.Log("shortcut: " + ex.Message); }
 
         int plugins = DeployPlugins();
         bool canInstall = plugins > 0 && OtzariaProtocolRegistered();
@@ -212,6 +235,8 @@ public static class Installer
         if (canInstall) InstallOptionalPlugins(ask: showMessage, args: Environment.GetCommandLineArgs());
         var codeArg = Environment.GetCommandLineArgs().FirstOrDefault(x => x.StartsWith("--code=", StringComparison.Ordinal));
         if (canInstall && codeArg != null) InstallExtraPlugins(codeArg["--code=".Length..]);
+        // מחשב בלי אוצריא: התוספים והאתרים נפתחים בחלון של "אחת שאלתי"
+        if (!OtzariaProtocolRegistered() && !Kiosk.IsActive) try { HomeFiles.Open(); } catch (Exception ex) { Config.Log("home open: " + ex.Message); }
     }
 
     private static void WatchUpdateHealth()
@@ -317,17 +342,21 @@ public static class Installer
     [ComImport, Guid("00021401-0000-0000-C000-000000000046")]
     private class ShellLinkCoClass { }
 
-    private static void CreateShortcut()
+    /// <summary>בתפריט "התחל": חלון "אחת שאלתי", שפועל גם בלי אוצריא</summary>
+    private static string HomeShortcut => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "אחת שאלתי - אתרים ותוספים.lnk");
+
+    private static void CreateShortcut() => CreateShortcut(ShortcutPath, InstalledExe, "--background", Program.AppFullName);
+    private static void CreateShortcut(string lnk, string exe, string args, string about)
     {
         var link = (IShellLinkW)new ShellLinkCoClass();
         try
         {
-            link.SetPath(InstalledExe);
-            link.SetArguments("--background");
-            link.SetWorkingDirectory(Config.Dir);
-            link.SetDescription(Program.AppFullName);
-            link.SetIconLocation(InstalledExe, 0);
-            ((IPersistFile)link).Save(ShortcutPath, true);
+            link.SetPath(exe);
+            link.SetArguments(args);
+            link.SetWorkingDirectory(Path.GetDirectoryName(exe)!);
+            link.SetDescription(about);
+            link.SetIconLocation(exe, 0);
+            ((IPersistFile)link).Save(lnk, true);
         }
         finally { Marshal.FinalReleaseComObject(link); }
     }
@@ -424,6 +453,8 @@ public static class Installer
         using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true)) k?.DeleteValue(RunValue, false);
         PdfAssoc.Remove(); // "פתח באמצעות"
         try { if (File.Exists(ShortcutPath)) File.Delete(ShortcutPath); } catch { }
+        try { if (File.Exists(HomeShortcut)) File.Delete(HomeShortcut); } catch { }
+        HomeFiles.Stop();
 
         if (IsRunningFromInstallDir())
         {

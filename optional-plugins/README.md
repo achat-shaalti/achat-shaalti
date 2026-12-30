@@ -1,14 +1,13 @@
-# תוספים מוצעים
+# התוספים שנארזים בגשר
 
-תוספים של חד בדרא שאינם חלק מ"אחת שאלתי", ומוצעים בהתקנה (לא חובה):
+הרשימה: `bundled.json`. כל תוסף מוצמד ל־commit או לקובץ בשחרור עם SHA-256. הקבצים עצמם אינם בריפו: `tools/bundle-plugins.py` מביא אותם בזמן הבנייה.
 
-- `otzaria-screensaver.otzplugin` — **שומר מסך** 2.0.1 (קובץ מוכן, כמו בחנות של חד בדרא; המקור בענף `screensaver`). חייב להיות גבוה מ-2.0.0 שהופץ ב-v1.0.8.
-- `otzaria-avrech.otzplugin` — **אברך** 0.11.0 (מתוך [Hadabadra/Prayer-pointA](https://github.com/Hadabadra/Prayer-pointA/releases/tag/kollel-latest)). תיבת הסימון שלו כבויה בהתחלה (`--with-avrech`).
+- **לפני כל שחרור:** `python3 tools/bundle-plugins.py --update`, ו־commit של `bundled.json`.
+- **בנייה מקומית:** `python3 tools/bundle-plugins.py`.
 
-איך זה עובד: הגשר מטמיע את הקבצים כמשאב `optional.*`, פורס אותם ל-`%LOCALAPPDATA%\OtzariaBridge\plugins\optional`,
-ומתקין אותם באוצריא רק אם המשתמש בחר: במתקין — תיבת הסימון "להתקין גם את התוסף שומר מסך" (`--with-screensaver`);
-בהתקנה ידנית (`--install`) — שאלה כן/לא. "התקן/עדכן את התוספים" במגש לא נוגע בתיקייה הזו.
+מה עושים איתם:
 
-לעדכון: להחליף את הקובץ כאן בגרסה החדשה ולדחוף ל-next.
+- **חלון ״אחת שאלתי״** (`bridge/Home`) פורס את כולם, ומתקין גרסה חדשה כשיש. אפשר להסיר כל אחד.
+- **באוצריא** מוצעים רק ״שומר מסך״ ו״אברך״, לפי תיבות הסימון (`--with-screensaver`, `--with-avrech`). לפני ההתקנה הגשר מביא את הגרסה האחרונה מ־GitHub (`Installer.RefreshOptional`); בלי אינטרנט מותקן העותק שנארז.
 
-תוסף מוצע חדש: מוסיפים שורה ל-`OptionalPlugins` ב-`bridge/Installer.cs`, ומשימה ב-`installer/OtzariaBridge.iss` (`OptionalArgs`).
+תוספים גדולים (״עינים למקרא״, ״ספריית PDF+OCR״) ו״מצב קריאה״ אינם נארזים. החלון מוריד אותם בפתיחה הראשונה. הרשימה המלאה: `bridge/Home/HomeCatalog.cs`.

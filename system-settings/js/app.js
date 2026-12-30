@@ -8,6 +8,8 @@
   function secLoad(s, b) { return (s && typeof s.load === 'function') ? s.load(b) : undefined; }
   SS.VERSION = '1.0.6';
   SS.BRIDGE_URL = 'https://github.com/achat-shaalti/achat-shaalti/releases/latest';
+  /* קישור ישיר לקובץ (#439, #461): בעמוד ההוצאות יש גם קובצי קוד בזיפ, ומשתמשים הורידו אותם בטעות */
+  SS.BRIDGE_FILE = 'https://github.com/achat-shaalti/achat-shaalti/releases/latest/download/OtzariaBridge.exe';
 
   var state = { current: null, connected: false, probeTimer: null, suspended: false, booted: false };
 
@@ -172,12 +174,13 @@
       '<input type="search" id="nav-q" placeholder="חיפוש הגדרה" aria-label="חיפוש הגדרה" autocomplete="off"></label><div id="nav-list"></div>';
     nav.addEventListener('click', function (e) {
       var b = e.target.closest('.nav-item');
+      if (b && b.dataset.deep) return SS.find.go(SS.find.last[+b.dataset.deep]);
       if (b) show(b.dataset.id);
     });
     var q = nav.querySelector('#nav-q');
     q.addEventListener('input', function () { refreshNav(); });
     q.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { var first = nav.querySelector('.nav-item'); if (first) show(first.dataset.id); }
+      if (e.key === 'Enter') { var first = nav.querySelector('.nav-item'); if (first) first.click(); }
       if (e.key === 'Escape') { q.value = ''; refreshNav(); }
     });
     refreshNav();
@@ -193,7 +196,7 @@
       var items = g[2].map(sectionById).filter(function (s) {
         if (!s || !visible(s)) return false;
         if (!q) return true;
-        return (s.title + ' ' + (s.keywords || '') + ' ' + (window.I18N ? window.I18N.t(s.title) : '')).toLowerCase().indexOf(q) >= 0;
+        return SS.find ? SS.find.match(q, s.title + ' ' + (s.keywords || '') + ' ' + (window.I18N ? window.I18N.t(s.title) : '')) > 0 : (s.title + ' ' + (s.keywords || '')).toLowerCase().indexOf(q) >= 0;
       });
       if (!items.length) return;
       if (g[1]) html += '<div class="nav-group">' + ui.esc(g[1]) + '</div>';
@@ -201,6 +204,7 @@
         return '<button class="nav-item' + (s.id === state.current ? ' active' : '') + '" data-id="' + s.id + '">' + ui.icon(s.icon) + '<span>' + ui.esc(s.title) + '</span></button>';
       }).join('');
     });
+    if (q.length > 1 && SS.find) { var deep = SS.find.search(q, 14); if (deep.length) html += '<div class="nav-group">בתוך ההגדרות</div>' + deep.map(function (d, i) { return '<button class="nav-item nav-deep" data-deep="' + i + '">' + ui.icon(d.icon) + '<span>' + ui.esc(d.text) + '<small>' + ui.esc(d.where) + '</small></span></button>'; }).join(''); SS.find.last = deep; SS.find.warm(); if (SS.find.busy()) html += '<div class="empty small">מחפש בשאר ההגדרות…</div>'; }
     list.innerHTML = html || '<div class="empty small">לא נמצאו הגדרות</div>';
     if (state.current && !SS.sectionVisible(state.current) && !q) show('about');
   }
@@ -238,6 +242,7 @@
     try { if (window.Otzaria) window.Otzaria.call('plugin.setRestoreState', { state: { schemaVersion: 1, section: s.id } }).catch(function () {}); } catch (e) { /* מארח ישן */ }
   }
   SS.show = show;
+  SS.viewOf = function (id) { var s = sectionById(id); return s && visible(s) ? buildView(s) : null; };
 
   var views = {};
   function buildView(s) {
@@ -300,21 +305,23 @@
         '<h2>התוסף דורש הפעלה של התוכנה "אחת שאלתי"</h2>' +
         '<p>כדי לשנות הגדרות של המחשב (שמע, מסך, בלוטות׳, רשת ונעילה), התוסף נעזר בתוכנה קטנה בשם <b>אחת שאלתי</b> שרצה ברקע במחשב שלכם. נראה שהיא עדיין לא מותקנת או לא פועלת.</p>' +
         '<ol class="steps">' +
-        '<li>מורידים את <b>OtzariaBridge.exe</b> מהקישור למטה.</li>' +
+        '<li>לוחצים על „הורדת התוכנה”. יורד קובץ אחד בשם <b>OtzariaBridge.exe</b>.</li>' +
         '<li>מפעילים אותו פעם אחת — הוא מתקין את עצמו ויעלה אוטומטית בכל הפעלה של Windows.</li>' +
         '<li>חוזרים לכאן — החיבור יזוהה מעצמו.</li></ol>' +
         '<div class="row-actions center">' +
-        '<button class="btn btn-primary btn-lg" id="off-dl">' + ui.icon('download') + 'פתח בדפדפן</button>' +
+        '<button class="btn btn-primary btn-lg" id="off-dl">' + ui.icon('download') + 'הורדת התוכנה</button>' +
         '<button class="btn btn-tonal btn-lg" id="off-copy">' + ui.icon('link') + 'העתק קישור</button>' +
         '<button class="btn btn-tonal btn-lg" id="off-retry">' + ui.icon('refresh') + 'נסה שוב</button></div>' +
+        '<p class="muted small">ירד קובץ זיפ? זה קוד המקור, ולא התוכנה. מוחקים אותו ולוחצים שוב על „הורדת התוכנה”. אם ההורדה חסומה: <button class="btn btn-text" id="off-page">עמוד ההוצאות</button></p>' +
         (window.Otzaria ? '<p><button class="btn btn-text" id="off-view">חזרה להגדרות (תצוגה בלבד)</button></p>' : '') +
         '<p class="muted small" id="off-note">בודק שוב אוטומטית כל 10 שניות…</p></div>';
       var bv = off.querySelector('#off-view');
       if (bv) bv.addEventListener('click', function () { state.helpOpen = false; showOffline(); });
-      off.querySelector('#off-dl').addEventListener('click', function () { SS.openUrl(SS.BRIDGE_URL); });
+      off.querySelector('#off-dl').addEventListener('click', function () { SS.openUrl(SS.BRIDGE_FILE); });
+      off.querySelector('#off-page').addEventListener('click', function () { SS.openUrl(SS.BRIDGE_URL); });
       off.querySelector('#off-copy').addEventListener('click', function () {
-        SS.copyText(SS.BRIDGE_URL).then(function (ok) {
-          ui.toast(ok ? 'הקישור הועתק' : 'ההעתקה נכשלה: ' + ui.isolateLtr(SS.BRIDGE_URL), ok ? 'success' : 'error');
+        SS.copyText(SS.BRIDGE_FILE).then(function (ok) {
+          ui.toast(ok ? 'הקישור הועתק' : 'ההעתקה נכשלה: ' + ui.isolateLtr(SS.BRIDGE_FILE), ok ? 'success' : 'error');
         });
       });
       off.querySelector('#off-retry').addEventListener('click', function () {
