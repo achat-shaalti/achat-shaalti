@@ -14,6 +14,7 @@ public static class AppsApi
     {
         ("kolscribe", new[] { "KolScribe", "קול סופר" }),
         ("diburit", new[] { "KosherDialer", "דיבורית" }),
+        ("phonepc", new[] { "KosherPhonePC", "הטלפון במחשב" }),
         ("chavruta", new[] { "Chavruta", "חברותא" }),
         ("maps", new[] { "MapsOffline", "מפות אופליין" }),
     };
