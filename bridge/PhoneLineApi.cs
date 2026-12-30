@@ -26,7 +26,10 @@ public static class PhoneLineApi
         Server.Route("/phone/line/remove", async _ => { NotLocked(); PhoneLine.Kill(); await PowerShell("Get-AppxPackage " + Package + " | Remove-AppxPackage"); Config.Set(KAllowed, false); Config.Save(); return Status(); });
         Server.Route("/phone/line/connect", async b => { NotLocked(); await Connect(b.Str("id")); return Status(); });
         Server.Route("/phone/line/dial", Dial);
-        Server.Route("/phone/line/answer", _ => Command("answer"));
+        Server.Route("/phone/line/answer", b => { if (b.Bool("pc", true)) PhoneLine.Own(); return Command("answer"); });
+        Server.Route("/phone/line/hold", b => Command(b.Bool("on", true) ? "park" : "resume held"));
+        // שיחה שהתחילה או נענתה בטלפון עצמו: הקול נשאר בו, ולא קופץ למחשב
+        Server.Route("/phone/line/prefs", b => { if (b.ValueKind == JsonValueKind.Object && b.TryGetProperty("stay", out var v) && (v.ValueKind is JsonValueKind.True or JsonValueKind.False)) { Config.Set(PhoneLine.KStay, b.Bool("stay", true)); Config.Save(); } return new { stay = Config.Get(PhoneLine.KStay, true) }; });
         Server.Route("/phone/line/end", _ => Command("end"));
         Server.Route("/phone/line/mute", b => Command(b.Bool("on", true) ? "mute" : "unmute"));
         Server.Route("/phone/line/sound", b => Command(b.Bool("pc", true) ? "topc" : "tophone"));
@@ -61,7 +64,7 @@ public static class PhoneLineApi
     {
         var c = PhoneLine.State();
         string m = MissingNow();
-        return new { ready = m.Length == 0, missing = m, connected = c.Connected, phone = c.Name, call = c.Call, number = c.Number, direction = c.Direction, seconds = c.Seconds, muted = c.Muted, onPc = c.OnPc };
+        return new { ready = m.Length == 0, missing = m, connected = c.Connected, phone = c.Name, call = c.Call, number = c.Number, direction = c.Direction, seconds = c.Seconds, muted = c.Muted, onPc = c.OnPc, own = PhoneLine.IsOwn };
     }
 
     private static void OpenSettings(string page)
@@ -163,8 +166,9 @@ public static class PhoneLineApi
         string n = ChavrutaApi.CleanNumber(b.Req("number")) ?? throw BridgeException.BadRequest("מספר הטלפון אינו תקין");
         await Connect(null);
         if (PhoneLine.State().Call.Length > 0) throw new BridgeException("in_call", "כבר מתנהלת שיחה", 409);
+        PhoneLine.Own();
         string r = await PhoneLine.Ask("dial " + n, "dial");
-        if (r != "Succeeded") { Config.Log("phone-line dial: " + r); throw new BridgeException("dial_failed", "הטלפון לא הוציא את השיחה. בודקים שיש קליטה ומנסים שוב", 409); }
+        if (r != "Succeeded") { PhoneLine.Own(false); Config.Log("phone-line dial: " + r); throw new BridgeException("dial_failed", "הטלפון לא הוציא את השיחה. בודקים שיש קליטה ומנסים שוב", 409); }
         return Status();
     }
 
@@ -205,7 +209,13 @@ public static class PhoneLine
     private static readonly List<Device> Found = new();
     private static readonly Dictionary<string, TaskCompletionSource<string>> Waiting = new();
     private static Process _p;
-    private static bool _connected, _muted, _onPc;
+    private static bool _connected, _muted, _onPc, _own, _stayed;
+    internal const string KStay = "phoneline.stay";
+    /// <summary>השיחה חויגה או נענתה מהמחשב, ולכן הקול שלה במחשב</summary>
+    public static void Own(bool on = true) { lock (Gate) _own = on; }
+    public static bool IsOwn { get { lock (Gate) return _own; } }
+    /// <summary>האם להשאיר עכשיו את הקול בטלפון: רק פעם אחת לשיחה, כדי שהמשתמש יוכל להעביר אותה למחשב אחר כך</summary>
+    public static bool KeepOnPhone(string status, bool own, bool done, bool stay) => stay && !own && !done && (status is "Dialing" or "Talking");
     private static string _name = "", _call = "", _number = "", _dir = "";
     private static DateTime _talkAt = DateTime.MinValue;
 
@@ -241,7 +251,7 @@ public static class PhoneLine
         foreach (var w in Waiting.Values) w.TrySetResult("Closed");
         Waiting.Clear();
     }
-    private static void EndCall() { _call = _number = _dir = ""; _talkAt = DateTime.MinValue; _muted = _onPc = false; }
+    private static void EndCall() { _call = _number = _dir = ""; _talkAt = DateTime.MinValue; _muted = _onPc = _own = _stayed = false; }
 
     private static void ReadLoop(Process p)
     {
@@ -270,6 +280,7 @@ public static class PhoneLine
                     if (S("status") is "Ended" or "Lost") { EndCall(); break; }
                     _call = S("status"); if (S("number").Length > 0) _number = S("number"); _dir = S("direction");
                     _muted = S("muted") == "True"; _onPc = S("audio") == "LocalDevice";
+                    if (KeepOnPhone(_call, _own, _stayed, Config.Get(KStay, true))) { _stayed = _call == "Talking"; try { _p?.StandardInput.WriteLine("tophone"); _p?.StandardInput.Flush(); } catch (Exception ex) when (ex is IOException or InvalidOperationException) { } }
                     if (_call == "Talking" && _talkAt == DateTime.MinValue) _talkAt = DateTime.UtcNow;
                     break;
                 case "result": Done(S("cmd") == "reject" ? "end" : S("cmd"), S("status")); break;
