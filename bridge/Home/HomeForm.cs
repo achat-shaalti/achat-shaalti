@@ -138,8 +138,11 @@ internal sealed class HomeForm : Form
         try
         {
             var m = Installed().FirstOrDefault(x => x.Id == id);
-            if (m != null && HomePackage.SafeName(m.Icon) && m.Icon.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
-                return _env.CreateWebResourceResponse(new MemoryStream(File.ReadAllBytes(Path.Combine(HomeFiles.PluginsRoot, m.Id, m.Icon))), 200, "OK", "Content-Type: image/png");
+            // בלי icon במניפסט: המקום הרגיל, icon/icon.png
+            string ic = m == null ? null : string.IsNullOrEmpty(m.Icon) ? "icon/icon.png" : m.Icon;
+            bool svg = ic != null && ic.EndsWith(".svg", StringComparison.OrdinalIgnoreCase);
+            if (ic != null && HomePackage.SafeName(ic) && (svg || ic.EndsWith(".png", StringComparison.OrdinalIgnoreCase)))
+                return _env.CreateWebResourceResponse(new MemoryStream(File.ReadAllBytes(Path.Combine(HomeFiles.PluginsRoot, m.Id, ic))), 200, "OK", "Content-Type: " + (svg ? "image/svg+xml" : "image/png"));
         }
         catch { }
         return _env.CreateWebResourceResponse(null, 404, "Not Found", "");
@@ -363,7 +366,7 @@ internal sealed class HomeForm : Form
             foreach (var m in Installed())
             {
                 string len;
-                try { await OpenTab("plugin:" + m.Id); await Shot(PluginHost.Tag(m.Id)); var t = _tabs["plugin:" + m.Id]; len = await t.View.CoreWebView2.ExecuteScriptAsync("JSON.stringify({len:document.body.innerText.length,sdk:typeof Otzaria,booted:!!window.__achatBooted})"); log.AppendLine(m.Id + " " + m.Version + " " + len + " calls:" + string.Join(",", t.Plugin.Unsupported)); if (!len.Contains("booted\\\":true")) bad++; }
+                try { await OpenTab("plugin:" + m.Id); var t = _tabs["plugin:" + m.Id]; for (int w = 0; w < 40 && await t.View.CoreWebView2.ExecuteScriptAsync("!!window.__achatBooted") != "true"; w++) await Task.Delay(500); await Shot(PluginHost.Tag(m.Id)); len = await t.View.CoreWebView2.ExecuteScriptAsync("JSON.stringify({len:document.body.innerText.length,sdk:typeof Otzaria,booted:!!window.__achatBooted})"); log.AppendLine(m.Id + " " + m.Version + " " + len + " calls:" + string.Join(",", t.Plugin.Unsupported)); if (!len.Contains("booted\\\":true")) bad++; }
                 catch (Exception ex) { bad++; log.AppendLine(m.Id + " FAIL " + ex.Message); }
             }
         }
