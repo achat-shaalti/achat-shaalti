@@ -24,6 +24,7 @@
     (SS.sections || []).filter(visible).forEach(function (s) {
       var hay = norm(s.title + ' ' + (s.keywords || '') + ' ' + (window.I18N ? window.I18N.t(s.title) : ''));
       var score = !q ? 1 : norm(s.title).indexOf(q) === 0 ? 3 : norm(s.title).indexOf(q) >= 0 ? 2 : hay.indexOf(q) >= 0 ? 1 : 0;
+      if (!score && SS.find && SS.find.match(q, hay) > 0) score = 0.9;
       if (score) out.push({ score: score, kind: 'הגדרה', title: s.title, icon: s.icon, run: function () { SS.show(s.id); } });
     });
     ACTIONS.forEach(function (a) {
@@ -32,6 +33,7 @@
       if (q && norm(a[1] + ' ' + a[3]).indexOf(q) < 0) return;
       out.push({ score: 0.5, kind: 'פעולה', title: a[1], icon: a[2], run: function () { b.click(); } });
     });
+    if (q.length > 1 && SS.find) { SS.find.warm(render); SS.find.search(q, 25).forEach(function (d) { out.push({ score: Math.min(0.89, d.score / 10), kind: d.where, title: d.text, icon: d.icon, run: function () { SS.find.go(d); } }); }); }
     return out.sort(function (x, y) { return y.score - x.score; }).slice(0, 30);
   }
 
@@ -41,7 +43,7 @@
     list.innerHTML = items.length ? items.map(function (it, i) {
       return '<button type="button" role="option" class="pal-item' + (i === sel ? ' on' : '') + '" data-i="' + i + '" aria-selected="' + (i === sel) + '">' +
         ui.icon(it.icon) + '<span class="pal-t">' + ui.esc(it.title) + '</span><span class="pal-k">' + it.kind + '</span></button>';
-    }).join('') : '<div class="pal-empty muted">לא נמצא דבר</div>';
+    }).join('') : '<div class="pal-empty muted">' + (SS.find && SS.find.busy() ? 'מחפש בתוך ההגדרות…' : 'לא נמצא דבר') + '</div>';
     var on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
   }
 

@@ -97,6 +97,13 @@ jobs:
       - name: רכיב השיחות (phone-line)
         run: dotnet build phone-line/HfpBridge.csproj -c Release -o phone-line/out --nologo
 
+      # התוספים של חד בדרא שנארזים בגשר: מוצמדים ל-commit או ל-SHA-256 ב-optional-plugins/bundled.json
+      - name: התוספים הנארזים
+        shell: pwsh
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python tools/bundle-plugins.py
+
       # שער בדיקות: כשל כאן עוצר את הכול (אריזה, Release). מיד אחרי build כדי שכשל קומפילציה יהיה ברור.
       - name: בדיקות (xunit)
         run: dotnet test tests/OtzariaBridge.Tests/OtzariaBridge.Tests.csproj -c Release --nologo
@@ -129,6 +136,23 @@ jobs:
 
       - name: Publish
         run: dotnet publish bridge/OtzariaBridge.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o out
+
+      # חלון "אחת שאלתי" על Windows אמיתי: נפתח, מריץ כל תוסף שנארז, ובודק שהדף עלה וקיבל plugin.boot. התמונות נשמרות כתוצר
+      - name: בדיקת עשן לחלון "אחת שאלתי"
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP "home"; New-Item -ItemType Directory -Force $d, "smoke" | Out-Null
+          Copy-Item out/OtzariaBridge.exe "$d/AchatShaaltiHome.exe"
+          $p = Start-Process "$d/AchatShaaltiHome.exe" -ArgumentList "--smoke", (Resolve-Path smoke).Path -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); Write-Host "תם הזמן" }
+          Get-Content smoke/smoke.txt -Encoding utf8 -ErrorAction SilentlyContinue
+          $log = Join-Path $env:LOCALAPPDATA "OtzariaBridge"; Get-ChildItem $log -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_ -Tail 30 -Encoding utf8 }
+          if ($p.ExitCode -ne 0) { throw "חלון אחת שאלתי: קוד $($p.ExitCode)" }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: home-smoke
+          path: smoke/
 
       # ללא choco בלתי נעול: מורידים גרסה מסוימת ישירות ממאגר הפרויקט ומאמתים SHA256 מוצמד לפני ההרצה.
       # ה-hash חושב מהקובץ הרשמי innosetup-6.7.3.exe (https://github.com/jrsoftware/issrc/releases/tag/is-6_7_3);

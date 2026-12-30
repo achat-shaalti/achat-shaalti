@@ -5,9 +5,12 @@
   var ui = window.SS.ui;
   FX.ui = ui;
   FX.t = window.I18N ? window.I18N.t : function (x) { return x; };
+  /* מילים קצרות שעלולות להיות גם שם של קובץ או תיקייה: לא במילון (שמתרגם כל טקסט במסך), אלא כאן במקום השימוש */
+  FX.l = function (he, en) { return window.I18N && window.I18N.isEn() ? en : he; };
   FX.VERSION = '1.0.5';
   FX.CHANGELOG_URL = 'https://github.com/achat-shaalti/achat-shaalti/blob/main/CHANGELOG.md';
-  FX.BRIDGE_URL = 'https://github.com/achat-shaalti/achat-shaalti/releases/latest';
+  /* קישור ישיר לקובץ (#439): בעמוד ההוצאות יש גם קובצי קוד בזיפ, ומשתמשים הורידו אותם בטעות */
+  FX.BRIDGE_URL = 'https://github.com/achat-shaalti/achat-shaalti/releases/latest/download/OtzariaBridge.exe';
 
   var LS = 'fx.view';
   var S = {
@@ -1116,7 +1119,7 @@
       '</div>';
     if (id === 'general') return '<div class="fx-set-card"><div class="fx-set-title">' + ic('settings') + 'כללי</div>' +
       setRow('שפת הממשק', 'אוטומטי = לפי השפה של אוצריא', seg('lang', pref, [['auto', 'אוטומטי'], ['he', 'עברית'], ['en', 'English']])) +
-      setRow('מסך פתיחה', 'הסמל בגדול לשנייה בפתיחת הסייר', seg('splash', (function () { try { return localStorage.getItem('hb.splash') === 'false' ? 'off' : 'on'; } catch (e) { return 'on'; } })(), [['on', 'מוצג'], ['off', 'כבוי']])) +
+      setRow('מסך פתיחה', 'הסמל בגדול לשנייה בפתיחת הסייר', seg('splash', (function () { try { return localStorage.getItem('hb.splash') === 'false' ? 'off' : 'on'; } catch (e) { return 'on'; } })(), [['on', FX.l('מוצג', 'Shown')], ['off', 'כבוי']])) +
       setRow('שליחת הערה או דיווח על תקלה', '', '<button type="button" class="btn btn-tonal" data-act="fb">שליחת הערה</button>') +
       setRow('איפוס הגדרות הסייר', 'מחזיר את כל ההגדרות שבמסך הזה לברירת המחדל', '<button type="button" class="btn btn-tonal" data-act="reset">איפוס</button>') +
       '</div>';
@@ -1877,6 +1880,7 @@
     try { await window.I18N.init(payload); } catch (e) { /* נשארים בעברית */ }
     var lb = $('fx-lang');
     lb.textContent = window.I18N.toggleLabel();
+    if (window.I18N.toggleTitle) { lb.title = window.I18N.toggleTitle(); lb.setAttribute('aria-label', lb.title); }
     lb.addEventListener('click', function () { window.I18N.toggle(); });
     loadPrefs();
     $('fx-hidden').classList.toggle('on', S.showHidden);

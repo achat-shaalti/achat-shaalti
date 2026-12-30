@@ -267,3 +267,7 @@ details.explain-sub > summary:focus-visible, details.field-group > summary:focus
 @media (forced-colors: active) {
   .health-row.bad .health-badge, .health-row.warn .health-badge { border: 1px solid CanvasText; }
 }
+/* 4.2.0: תוצאות מתוך ההגדרות (find.js) */
+.nav-deep span small { display: block; font-size: 0.8em; color: var(--color-on-surface-variant); overflow: hidden; text-overflow: ellipsis; }
+.find-hit { outline: 0.18em solid var(--color-primary); outline-offset: 0.2em; border-radius: 0.4em; }
+.health-row.off .health-badge { opacity: 0.8; }

@@ -79,6 +79,7 @@ public static class Server
         MailApi.Register();     // ענף mail-plugin: דואר (IMAP, קריאה בלבד)
         LocationAddress.Register(); // #105: כתובת לפי מיקום (MapLocationFinder, ניסיון בלבד)
         ChavrutaApi.Register(); PhoneBookApi.Register(); PhoneLineApi.Register(); AppsApi.Register(); StudyWake.Register(); // חיוג, אנשי קשר, הקלטה והערה משינה ל"אברך"
+        HomeApi.Register();     // חלון "אחת שאלתי": אתרים ותוספים, גם בלי אוצריא
         StudyApi.Register();    // #467: צלצול ונעילה לפי בקשת תוסף שהמנהל אישר
         WebApi.Register();      // המכלול / ויקיפדיה ותמונות עבור התוספים (docs/BRIDGE_API.md)
 

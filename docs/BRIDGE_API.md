@@ -326,6 +326,7 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 | `/study/wake/status` | `{}` | כמו `/study/wake` |
 | `/phone/status` | `{}` | `{ available }`: יש במחשב יישום שמטפל ב־`tel:`. מ־1.0.13 |
 | `/phone/call` | `{ number }` | `{ dialed }`. פותח את ״קישור לטלפון״ עם המספר. שגיאות: `bad_request`, `no_phone`, `locked` |
+| `/phone/apps` | `{}` | `{ apps: [{ id, name }] }`: תוכנות שנרשמו ב־Windows ל־`tel:`. מ־1.0.17. ב־`/phone/call` אפשר לשלוח `app: id`; שגיאה: `not_installed` |
 | `/phone/devices` | `{}` | `{ devices: [{ id, name, connected }] }`: הטלפונים המצומדים ב־Bluetooth. שגיאה: `no_bluetooth`. מ־1.0.14 |
 | `/phone/contacts` | `{ id }` | `{ contacts: [{ name, numbers: [] }] }`. עד כשלוש דקות. בפעם הראשונה נפתח חלון אישור. שגיאות: `forbidden`, `not_paired`, `phone_refused` (הטלפון לא אישר), `phone_far`, `phone_cut`, `busy`, `locked`. מ־1.0.14 |
 | `/phone/calls` | `{ id }` | `{ calls: [{ name, number, kind: missed/received/dialed, time }] }`, מהחדשה לישנה לפי הטלפון. יש טלפונים שאינם מוסרים שעה, ואז `time` ריק. שגיאות כמו למעלה. מ־1.0.14 |
@@ -348,3 +349,19 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 
 - נעילה שלא הוארכה משתחררת מעצמה. זו נעילה רכה, גם כשרכיב ההקשחה מותקן.
 - אין נעילה ואין צלצול בשבת וביום טוב, מ־12:00 בערב ועד 21:00 במוצאי היום (בחו"ל עד חצות).
+
+## חלון ״אחת שאלתי״ — /home/* (מ־1.0.17)
+
+החלון הוא אותו exe בשם `AchatShaaltiHome.exe`, תהליך נפרד, שמצומד לגשר כמו תוסף. הקוד: `bridge/Home`.
+
+| נקודת קצה | גוף | תשובה |
+|---|---|---|
+| `/home/policy` | `{}` | `{ locked, hasPassword, main, otzaria, sites: [{ id, name, url, hosts }], suggested, dark, en, version }`. `main` = הנעילה מוגדרת על החלון |
+| `/home/sites/set` | `{ password, sites }` | מחליף את רשימת האתרים. `password` נדרש כשהוגדרה סיסמת נעילה. הרשימה (`home.sites`) חתומה עם רכיב ההקשחה |
+| `/home/main` | `{ password, on }` | התוכנה הראשית בנעילה: החלון (`on: true`) או אוצריא. `locked` בזמן נעילה |
+| `/home/auth` | `{ password }` | בדיקת סיסמה לפני התקנה או הסרה של תוסף |
+| `/home/open` | `{}` | פותח את החלון |
+
+**איך הנעילה עובדת עם החלון:** `/home/main` קובע את `kiosk.otzariaPath` לקובץ של החלון. כל השאר (הפעלה, נעיצת SHA-256, החזרה לחזית) הוא המנגנון הקיים.
+
+**תוספים בחלון:** מימוש עצמאי של ה-API המתועד לתוספים, בלי קוד מאוצריא. נתמכים: `storage`, `network.fetchStream`, `fs` (בחירה ושמירה), `notifications`, `ui`, `clipboard`, `plugin.openOther`, `feedback.report`, `app.*`. קריאות לספרייה ולקורא מחזירות `error.unsupported`. ההרשאות וה-allowlist לפי המניפסט.

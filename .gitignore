@@ -9,3 +9,6 @@ installer/Output/
 phone-line/bin/
 phone-line/obj/
 phone-line/out/
+
+# נארזים בבנייה לפי optional-plugins/bundled.json (tools/bundle-plugins.py)
+optional-plugins/*.otzplugin

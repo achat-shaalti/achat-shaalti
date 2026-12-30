@@ -1,0 +1,47 @@
+[
+  {
+    "file": "otzaria-avrech.otzplugin",
+    "id": "com.otzaria.kollel-tracker",
+    "repo": "Hadabadra/Prayer-pointA",
+    "ref": "כולל",
+    "dir": "src",
+    "commit": "7a0133d2a748a52e7e56cceaf90918610aaf113b",
+    "version": "0.18.1"
+  },
+  {
+    "file": "otzaria-screensaver.otzplugin",
+    "id": "com.hadbedara.otzaria-screensaver",
+    "repo": "achat-shaalti/achat-shaalti",
+    "ref": "screensaver",
+    "dir": "screensaver/src",
+    "commit": "8c609dabfb0364c33b1e697beb17f004b59764c1",
+    "version": "2.3.2"
+  },
+  {
+    "file": "brachat-hamazon.otzplugin",
+    "id": "com.chadbedera.siach-rina",
+    "repo": "Hadabadra/Prayer-pointA",
+    "ref": "ברכת-המזון",
+    "dir": "src",
+    "commit": "324f117a3032ffb06b33190c47054fe385d1bbd7",
+    "version": "3.13.0"
+  },
+  {
+    "file": "kivun-tefila.otzplugin",
+    "id": "com.shiachrina.kivuntefila",
+    "repo": "Hadabadra/Prayer-pointA",
+    "ref": "כיוון-תפילה",
+    "dir": "kivun-tefila",
+    "commit": "c345880cd08765fc6fcff9af4fd3b3192f93ceac",
+    "version": "5.7.1"
+  },
+  {
+    "file": "leshon-hakodesh.otzplugin",
+    "id": "milon-klei-kodesh",
+    "repo": "Hadabadra/KLI-MULON",
+    "asset": "^milon-klei-kodesh-(\\d+\\.\\d+\\.\\d+)\\.otzplugin$",
+    "url": "https://github.com/Hadabadra/KLI-MULON/releases/download/v4.38.0/milon-klei-kodesh-4.38.0.otzplugin",
+    "sha256": "b1a864c25ae8439dbce2ae24b27b0d05b78d8105fe8ea937c597a77124c47994",
+    "version": "4.38.0"
+  }
+]
