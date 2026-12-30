@@ -185,12 +185,25 @@ public static class VCard
                 case "N": string[] q = Regex.Split(val, @"(?<!\\);").Select(x => Unescape(x.Trim())).Concat(new[] { "", "", "" }).ToArray(); n = string.Join(" ", new[] { q[1], q[2], q[0] }.Where(x => x.Length > 0)); break;
                 case "TEL": string t = Clean(val); if (t.Length > 1 && !nums.Contains(t)) nums.Add(t); break;
                 case "X-IRMC-CALL-DATETIME": kind = new[] { "MISSED", "RECEIVED", "DIALED" }.FirstOrDefault(k => p.Any(x => x.Contains(k))) ?? ""; time = CleanTime(val); break;
-                case "END": string name = fn.Length > 0 ? fn : n; cards.Add(new Card(name.Length > 80 ? name[..80] : name, nums, kind.ToLowerInvariant(), time)); nums = null; break;
+                case "END": string name = CleanName(fn); if (name.Length == 0) name = CleanName(n); cards.Add(new Card(name.Length > 80 ? name[..80] : name, nums, kind.ToLowerInvariant(), time)); nums = null; break;
             }
         }
         return cards;
     }
 
+    private const string Junk = "URL CHARSET=UTF-8";
+    /// <summary>יש טלפון ששולח ביומן השיחות, במקום שם, שארית של השדה הבא בכרטיס: URL;CHARSET=UTF-8. שם קצר נדבק לסופה. נשאר רק השם האמיתי</summary>
+    public static string CleanName(string v)
+    {
+        string s = Regex.Replace(v ?? "", @"[\x00-\x1F]+", "").Trim(), t = Regex.Replace(Regex.Replace(s, @"^[\s;:]+", ""), @"^URL[\s;]+", "URL ");
+        for (int i = Junk.Length; i > 1; i--)
+        {
+            if (!t.StartsWith(Junk[..i], StringComparison.Ordinal)) continue;
+            string r = t[i..];
+            return i == Junk.Length || (i > 7 && r.Length == 0) || (r.Length > 0 && r[0] is >= 'א' and <= 'ת') ? Regex.Replace(r, @"^[\s;:]+", "") : s;
+        }
+        return s;
+    }
     private static string Unescape(string s) => s.Replace("\\,", ",").Replace("\\;", ";");
     /// <summary>ספרות, + בתחילה, ופסיק להשהיה. ‎+972 ו-00972 הופכים ל-0</summary>
     public static string Clean(string s)

@@ -5,7 +5,7 @@ var T=x.T,esc=x.esc,B=null,L=null,A=null,q='',num='',tab='dial',busy='',greet=fa
 var api=function(p,b){return x.send('phone',{path:p,body:b||{}})},digits=function(s){return String(s||'').replace(/[^\d+*#]/g,'').replace(/^(?:\+|00)972(?=\d{8,9}$)/,'0')};
 var CALL={Dialing:['מחייג','Dialing'],Incoming:['שיחה נכנסת','Incoming call'],Talking:['בשיחה','On call'],Held:['בהמתנה','On hold']},KIND={missed:['לא נענתה','Missed'],received:['נכנסת','Incoming'],in:['נכנסת','Incoming'],dialed:['יוצאת','Outgoing'],out:['יוצאת','Outgoing']};
 function book(){return B||{list:[],calls:[]}}
-async function load(){if(!B){B=await x.send('book')||{};B.list=B.list||[];B.calls=B.calls||[]}return B}
+async function load(){if(!B){B=await x.send('book')||{};B.list=B.list||[];B.calls=B.calls||[];B.calls.forEach(function(c){if(/^URL[\s;]+CHAR/.test(c.name||''))c.name=c.name.replace(/^URL[\s;]+CHAR(SET=UTF-8)?[\s;:]*/,'')});B.list=B.list.filter(function(c){return !/^URL[\s;]+CHARSET=UTF-8$/.test(c.n)})}return B}
 function save(){return x.send('booksave',{data:B})}
 function nameOf(n){n=digits(n);var c=book().list.find(function(c){return c.p.indexOf(n)>=0});return c?c.n:''}
 function find(s){s=s.trim().toLowerCase();var d=digits(s);return book().list.filter(function(c){return !s||c.n.toLowerCase().indexOf(s)>=0||d.length>2&&c.p.some(function(p){return p.indexOf(d)>=0})}).slice(0,80)}
