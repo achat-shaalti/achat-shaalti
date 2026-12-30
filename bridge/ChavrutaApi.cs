@@ -150,6 +150,17 @@ public static class RecShare
         return key;
     }
 
+    /// <summary>"bytes=a-b" לטווח תקין. כל דבר אחר: הקובץ כולו</summary>
+    public static (long From, long To) Range(string h, long len)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(h ?? "", @"^bytes=(\d{0,18})-(\d{0,18})$");
+        if (!m.Success || len == 0) return (0, len - 1);
+        string a = m.Groups[1].Value, b = m.Groups[2].Value;
+        if (a.Length == 0) return b.Length == 0 ? (0, len - 1) : (Math.Max(0, len - long.Parse(b)), len - 1);
+        long f = long.Parse(a), t = b.Length == 0 ? len - 1 : Math.Min(long.Parse(b), len - 1);
+        return f > t ? (0, len - 1) : (f, t);
+    }
+
     /// <summary>הקובץ של המפתח, או null</summary>
     public static string Find(string key, DateTime now) { lock (Gate) return Open_.TryGetValue(key, out var v) && v.Until >= now ? v.File : null; }
 }
@@ -164,7 +175,7 @@ public static class Recorder
 
     private sealed class Session
     {
-        public string File; public DateTime At; public bool System; public string Error = "", Warning = "";
+        public string File; public DateTime At; public bool System, Mic = true; public string Error = "", Warning = "";
         public readonly CancellationTokenSource Cts = new();
         public readonly ManualResetEventSlim Ready = new(false);
         public Thread Thread; public long Samples; public double Peak;
@@ -182,13 +193,14 @@ public static class Recorder
         }
     }
 
-    public static object Start(string file, bool system)
+    /// <summary>mic=false: רק מה שנשמע במחשב (הודעה של מתקשר)</summary>
+    public static object Start(string file, bool system, bool mic = true)
     {
         Session s;
         lock (Gate)
         {
             if (_cur != null) throw new BridgeException("busy", "כבר מתבצעת הקלטה", 409);
-            _cur = s = new Session { File = file, At = DateTime.Now, System = system };
+            _cur = s = new Session { File = file, At = DateTime.Now, System = system, Mic = mic };
         }
         s.Thread = new Thread(() => Run(s)) { IsBackground = true, Name = "recorder" };
         s.Thread.SetApartmentState(ApartmentState.MTA);
@@ -208,19 +220,29 @@ public static class Recorder
         return new { stopped = true, file = s.File, name = Path.GetFileName(s.File), seconds = (int)(Interlocked.Read(ref s.Samples) / Rate), silent = s.Peak < 0.003 };
     }
 
+    /// <summary>עצירה, עם האורך והאם נשמע משהו</summary>
+    public static (int Seconds, bool Silent) StopInfo()
+    {
+        Session s;
+        lock (Gate) s = _cur;
+        if (s == null) return (0, true);
+        Stop();
+        return ((int)(Interlocked.Read(ref s.Samples) / Rate), s.Peak < 0.003);
+    }
+
     private static void Run(Session s)
     {
         Wasapi mic = null, sys = null;
         try
         {
-            try { mic = new Wasapi(false); }
+            if (s.Mic) try { mic = new Wasapi(false); }
             catch (Exception ex)
             {
                 Config.Log("rec mic: " + ex.Message);
                 s.Error = "לא ניתן להקליט מהמיקרופון. בודקים שהוא מחובר, ושב-Windows (הגדרות, פרטיות, מיקרופון) מותרת גישה ליישומים";
                 return;
             }
-            if (s.System) try { sys = new Wasapi(true); } catch (Exception ex) { Config.Log("rec loopback: " + ex.Message); s.Warning = "הצליל של המחשב לא מוקלט, רק המיקרופון"; }
+            if (s.System) try { sys = new Wasapi(true); } catch (Exception ex) { Config.Log("rec loopback: " + ex.Message); if (!s.Mic) { s.Error = "לא ניתן להקליט את הצליל של המחשב"; return; } s.Warning = "הצליל של המחשב לא מוקלט, רק המיקרופון"; }
             using var fs = new FileStream(s.File, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.Read);
             WriteHeader(fs, 0);
             var clock = Stopwatch.StartNew();
@@ -231,7 +253,7 @@ public static class Recorder
             {
                 bool end = s.Cts.IsCancellationRequested || clock.Elapsed.TotalMinutes >= MaxMinutes;
                 if (!end) Thread.Sleep(100);
-                mic.Read(qm); sys?.Read(qs);
+                mic?.Read(qm); sys?.Read(qs);
                 // הקצב לפי השעון: מקור ששותק (לולאת הרמקול לא מחזירה נתונים בשקט) מתמלא באפסים, והצדדים נשארים מסונכרנים
                 int n = Due(clock.Elapsed.TotalSeconds, Interlocked.Read(ref s.Samples), end);
                 if (n > 0)

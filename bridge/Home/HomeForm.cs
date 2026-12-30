@@ -98,8 +98,8 @@ internal sealed class HomeForm : Form
         {
             string p = new Uri(e.Request.Uri).AbsolutePath;
             if (p.StartsWith("/icon/", StringComparison.Ordinal)) { e.Response = PluginIcon(Uri.UnescapeDataString(p[6..])); return; }
-            e.Response = _env.CreateWebResourceResponse(new MemoryStream(Encoding.UTF8.GetBytes(Resource("home.shell.html"))), 200, "OK",
-                "Content-Type: text/html; charset=utf-8\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src https://" + ShellHost + " data:");
+            e.Response = _env.CreateWebResourceResponse(new MemoryStream(Encoding.UTF8.GetBytes(Resource("home.shell.html").Replace("/*PHONE*/", Resource("home.phone.js")))), 200, "OK",
+                "Content-Type: text/html; charset=utf-8\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src http://127.0.0.1:*; img-src https://" + ShellHost + " data:");
         };
         c.NavigationStarting += (_, e) => { if (!e.Uri.StartsWith("https://" + ShellHost + "/", StringComparison.OrdinalIgnoreCase)) e.Cancel = true; };
         c.NewWindowRequested += (_, e) => e.Handled = true;
@@ -190,6 +190,10 @@ internal sealed class HomeForm : Form
             case "sites": { var r = await _link.Call("/home/sites/set", new JsonObject { ["password"] = m["password"]?.ToString() ?? "", ["sites"] = m["sites"]!.DeepClone() }); await RefreshPolicy(); return r; }
             case "main": { var r = await _link.Call("/home/main", new JsonObject { ["password"] = m["password"]?.ToString() ?? "", ["on"] = m["on"]!.GetValue<bool>() }); await RefreshPolicy(); return r; }
             case "unlock": await _link.Call("/kiosk/disable", new JsonObject { ["password"] = m["password"]?.ToString() ?? "" }); await RefreshPolicy(); return null;
+            // עמוד הטלפון: רק נקודות הקצה של הטלפון, ומסירת הקלטה להשמעה
+            case "phone": { string p = m["path"]?.ToString() ?? ""; if (!p.StartsWith("/phone/", StringComparison.Ordinal) && p != "/rec/share") throw BridgeException.BadRequest("נתיב לא מוכר"); return (await _link.Call(p, m["body"]?.DeepClone()))?.DeepClone(); }
+            case "book": return HomeBook.Load();
+            case "booksave": HomeBook.Save(m["data"]); return null;
             case "catalog": return Catalog();
             case "check": return await Check();
             case "install": await Admin(m); return await InstallFromCatalog(id);

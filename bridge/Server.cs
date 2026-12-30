@@ -78,7 +78,7 @@ public static class Server
         LocationApi.Register(); // מיקום מ-Windows ו-/feedback (כיוון תפילה 2.6)
         MailApi.Register();     // ענף mail-plugin: דואר (IMAP, קריאה בלבד)
         LocationAddress.Register(); // #105: כתובת לפי מיקום (MapLocationFinder, ניסיון בלבד)
-        ChavrutaApi.Register(); PhoneBookApi.Register(); PhoneLineApi.Register(); AppsApi.Register(); StudyWake.Register(); // חיוג, אנשי קשר, הקלטה והערה משינה ל"אברך"
+        ChavrutaApi.Register(); PhoneBookApi.Register(); PhoneLineApi.Register(); PhoneAuto.Register(); AppsApi.Register(); StudyWake.Register(); // חיוג, אנשי קשר, הקלטה והערה משינה ל"אברך"
         HomeApi.Register();     // חלון "אחת שאלתי": אתרים ותוספים, גם בלי אוצריא
         StudyApi.Register();    // #467: צלצול ונעילה לפי בקשת תוסף שהמנהל אישר
         WebApi.Register();      // המכלול / ויקיפדיה ותמונות עבור התוספים (docs/BRIDGE_API.md)
@@ -139,8 +139,13 @@ public static class Server
             {
                 string wav = RecShare.Find(req.Path.Value["/rec/file/".Length..], DateTime.UtcNow) ?? throw BridgeException.NotFound("הכתובת אינה בתוקף");
                 using var rec = new FileStream(wav, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                ctx.Response.ContentType = "audio/wav"; ctx.Response.ContentLength = rec.Length;
-                await rec.CopyToAsync(ctx.Response.Body);
+                ctx.Response.ContentType = "audio/wav"; ctx.Response.Headers["Accept-Ranges"] = "bytes";
+                // טווח: כדי שהנגן יוכל לדלג בתוך ההקלטה (#471)
+                long len = rec.Length; var (from, to) = RecShare.Range(req.Headers["Range"].ToString(), len);
+                if (from > 0 || to < len - 1) { ctx.Response.StatusCode = 206; ctx.Response.Headers["Content-Range"] = $"bytes {from}-{to}/{len}"; }
+                ctx.Response.ContentLength = to - from + 1; rec.Position = from;
+                var rb = new byte[81920]; long left = to - from + 1; int got;
+                while (left > 0 && (got = await rec.ReadAsync(rb.AsMemory(0, (int)Math.Min(rb.Length, left)), ctx.RequestAborted)) > 0) { await ctx.Response.Body.WriteAsync(rb.AsMemory(0, got), ctx.RequestAborted); left -= got; }
                 return;
             }
             if (req.Headers["X-Otzaria-Bridge"].ToString() != "1")

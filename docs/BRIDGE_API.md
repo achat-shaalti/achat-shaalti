@@ -365,3 +365,20 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 **איך הנעילה עובדת עם החלון:** `/home/main` קובע את `kiosk.otzariaPath` לקובץ של החלון. כל השאר (הפעלה, נעיצת SHA-256, החזרה לחזית) הוא המנגנון הקיים.
 
 **תוספים בחלון:** מימוש עצמאי של ה-API המתועד לתוספים, בלי קוד מאוצריא. נתמכים: `storage`, `network.fetchStream`, `fs` (בחירה ושמירה), `notifications`, `ui`, `clipboard`, `plugin.openOther`, `feedback.report`, `app.*`. קריאות לספרייה ולקורא מחזירות `error.unsupported`. ההרשאות וה-allowlist לפי המניפסט.
+
+## מענה אוטומטי — /phone/auto/* (מ־1.0.18)
+
+הקוד: `bridge/PhoneAuto.cs`. הגשר עובד לבד לפי מה שנשמר, גם כשהתוסף סגור.
+
+| נקודת קצה | גוף | תשובה |
+|---|---|---|
+| `/phone/auto/status` | `{}` | `{ on, always, wait, text, record, greeting, voice, busy, messages }` |
+| `/phone/auto/set` | `{ on, always, windows, wait, text, record }` | כמו status. `windows`: רשימת `[מ, עד]` בדקות מ־1970 (UTC), עד 24 שעות לחלון. בהפעלה הראשונה נפתח חלון אישור |
+| `/phone/auto/greet` | `{ action: start / stop / cancel / delete }` | הקלטת ההודעה בקול המשתמש |
+| `/phone/auto/test` | `{}` | משמיע את ההודעה ברמקול |
+| `/phone/auto/delete` | `{ id }` | מוחק הודעה ואת ההקלטה שלה |
+
+הודעה: `{ id, number, time, sec, file }`. `sec: 0` = נענתה, ולא הושארה הודעה. להשמעה: `/rec/share` עם `file`. שגיאות: `no_voice` (אין ב־Windows קול עברי, ולא הוקלטה הודעה), `forbidden`, `locked`.
+
+**מגבלה:** `PhoneCall` של Windows אינו נותן לתוכנה גישה לזרם הקול. ההודעה מושמעת ברמקול ונקלטת במיקרופון, והמתקשר מוקלט מהצליל של המחשב.
+

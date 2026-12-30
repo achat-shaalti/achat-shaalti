@@ -122,6 +122,9 @@ public static class PhoneLineApi
         Config.Save();
     }
 
+    /// <summary>חיבור לטלפון השמור, למענה האוטומטי. בלי חלונות: רק אם השיחות כבר אושרו והרכיב מוכן</summary>
+    internal static async Task AutoConnect() { if (Config.Get(KAllowed, false) && MissingNow().Length == 0 && Config.Get(KPhone, "").Length > 0) await Connect(null); }
+
     private static async Task Connect(string id)
     {
         string m = MissingNow();
