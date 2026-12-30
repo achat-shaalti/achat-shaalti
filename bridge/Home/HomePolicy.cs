@@ -21,6 +21,13 @@ public static class HomePolicy
         new("dicta", "דיקטה", "https://dicta.org.il/", new[] { "dicta.org.il" }),
     };
 
+    /// <summary>עמודי הורדה שעמוד הטלפון רשאי לפתוח בדפדפן של המחשב. רשימה סגורה</summary>
+    public static readonly Dictionary<string, string> Downloads = new()
+    {
+        ["phonepc"] = "https://github.com/Xnet2/kosher-phone-pc/releases/latest",
+        ["phonepc10"] = "https://github.com/Xnet2/kosher-phone-pc-win10/releases/latest",
+    };
+
     public static string CleanHost(string h)
     {
         h = (h ?? "").Trim().TrimEnd('.').ToLowerInvariant();

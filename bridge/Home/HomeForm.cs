@@ -195,6 +195,10 @@ internal sealed class HomeForm : Form
             case "unlock": await _link.Call("/kiosk/disable", new JsonObject { ["password"] = m["password"]?.ToString() ?? "" }); await RefreshPolicy(); return null;
             // עמוד הטלפון: רק נקודות הקצה של הטלפון, ומסירת הקלטה להשמעה
             case "phone": { string p = m["path"]?.ToString() ?? ""; if (!p.StartsWith("/phone/", StringComparison.Ordinal) && p != "/rec/share") throw BridgeException.BadRequest("נתיב לא מוכר"); return (await _link.Call(p, m["body"]?.DeepClone()))?.DeepClone(); }
+            case "get":
+                if (Locked) throw BridgeException.Locked(Lang.T("קישורים חיצוניים חסומים בזמן נעילה", "External links are blocked while locked"));
+                if (!HomePolicy.Downloads.TryGetValue(id ?? "", out string url)) throw BridgeException.BadRequest("קישור לא מוכר");
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); return null;
             case "book": return HomeBook.Load();
             case "booksave": HomeBook.Save(m["data"]); return null;
             case "catalog": return Catalog();

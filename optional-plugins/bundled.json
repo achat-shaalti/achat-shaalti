@@ -5,8 +5,8 @@
     "repo": "Hadabadra/Prayer-pointA",
     "ref": "כולל",
     "dir": "src",
-    "commit": "b95c4db7b5c0652fabcca0666d09ddac906a3859",
-    "version": "0.20.0"
+    "commit": "063f957ae370eecbd4864cefba55db2e797bded9",
+    "version": "0.21.3"
   },
   {
     "file": "otzaria-screensaver.otzplugin",
@@ -32,8 +32,8 @@
     "repo": "Hadabadra/Prayer-pointA",
     "ref": "כיוון-תפילה",
     "dir": "kivun-tefila",
-    "commit": "c345880cd08765fc6fcff9af4fd3b3192f93ceac",
-    "version": "5.7.1"
+    "commit": "3e25c65bcc48ad550e985fdcbdfffaae09e419cf",
+    "version": "5.7.2"
   },
   {
     "file": "leshon-hakodesh.otzplugin",
