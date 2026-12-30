@@ -6,6 +6,18 @@ using System.Text.Json.Nodes;
 
 namespace OtzariaBridge;
 
+/// <summary>אנשי הקשר והשיחות של עמוד הטלפון, מוצפנים בחשבון המשתמש</summary>
+internal static class HomeBook
+{
+    private static string F => Path.Combine(HomeFiles.Dir, "phone.dat");
+    public static JsonNode Load() { try { return JsonNode.Parse(ProtectedData.Unprotect(File.ReadAllBytes(F), null, DataProtectionScope.CurrentUser)); } catch { return new JsonObject(); } }
+    public static void Save(JsonNode d)
+    {
+        byte[] b = Encoding.UTF8.GetBytes((d ?? new JsonObject()).ToJsonString()); if (b.Length > 20 * 1024 * 1024) throw BridgeException.BadRequest("הרשימה גדולה מדי");
+        Directory.CreateDirectory(HomeFiles.Dir); File.WriteAllBytes(F + ".tmp", ProtectedData.Protect(b, null, DataProtectionScope.CurrentUser)); File.Move(F + ".tmp", F, true);
+    }
+}
+
 /// <summary>החיבור של החלון לגשר: אותו צימוד כמו תוסף (חלון אישור, ובנעילה סיסמה). המפתח נשמר מוצפן בחשבון המשתמש</summary>
 internal sealed class HomeLink
 {

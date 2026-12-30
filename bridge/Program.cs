@@ -131,6 +131,7 @@ public static class Program
             Kiosk.RestoreOnStartup();
             StudyApi.Start(); // #467
             StudyWake.Start();
+            PhoneAuto.Start();
             HardLock.StartSync();
             Kiosk.StartScheduler();
             UpdateRollback.StartHealthReporter(); // X3 (נקודת חיבור): סימן תקינות אחרי עדכון
