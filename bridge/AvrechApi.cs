@@ -29,7 +29,7 @@ public static class AvrechApi
     private static void NotLocked() { if (Kiosk.IsActive) throw new BridgeException("locked", "המחשב נעול על אוצריא. הפעולה אינה זמינה בזמן נעילה", 423); }
 
     // ------------------------------------------------------------ מסך של אוצריא
-    private static readonly Regex Screen = new(@"^open/(calendar|gematria|notes|shamor_zachor|measurements|aramaic_dictionary|acronyms_dictionary|biographies|tikkun_korim|library|search|detection|history|bookmarks|tools|daily_page|reports|report|settings(/(design|text|library|tools|shortcuts|system|about))?)(\?q=[^&#\s]{1,600})?$");
+    private static readonly Regex Screen = new(@"^open/(calendar|gematria|notes|shamor_zachor|measurements|aramaic_dictionary|acronyms_dictionary|biographies|tikkun_korim|library|search|detection|history|bookmarks|tools|daily_page|reports|report|settings(/(design|text|library|tools|shortcuts|system|about))?)(\?q=[^&#\s]{1,600})?\z");
 
     /// <summary>רק מסכים מרשימה סגורה: לא התקנת תוסף ולא קישור אחר</summary>
     public static string OtzariaUri(string path) => path != null && Screen.IsMatch(path) ? "otzaria://" + path : null;
