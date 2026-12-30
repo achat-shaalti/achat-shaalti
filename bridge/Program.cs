@@ -95,6 +95,8 @@ public static class Program
                 try { File.WriteAllText(Path.Combine(Path.GetTempPath(), "otzaria-bridge-uninstall.txt"), err ?? ""); } catch { }
                 return err == null ? 0 : pwSet ? 3 : 2;
             }
+            // חלון "אחת שאלתי": אותו exe בשם אחר (HomeFiles). לפני ההתקנה העצמית, אחרת העותק היה מתקין את עצמו
+            if (HomeFiles.IsHomeProcess()) return HomeForm.Run(args);
             if (Has("--install") || (!Installer.IsRunningFromInstallDir() && !Has("--portable")))
             {
                 Installer.Install(showMessage: !Has("--quiet"));
@@ -113,6 +115,7 @@ public static class Program
             using var mutex = new Mutex(true, @"Local\OtzariaBridge", out bool first);
             if (ShouldExitOnMutex(first, Has("--from-service"))) return 0;
             Installer.CleanupOldExe();
+            SafeTask.Run(HomeFiles.Refresh);
 
             Application.SetHighDpiMode(HighDpiMode.SystemAware);
             Application.EnableVisualStyles();

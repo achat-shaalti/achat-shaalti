@@ -328,6 +328,15 @@ public static partial class Kiosk
     /// <summary>אימות סיסמה לשימוש מודולים אחרים (בלי קוד שחזור)</summary>
     internal static void RequirePassword(string password) => Verify(password, allowRecovery: false);
 
+    /// <summary>בחירת התוכנה הראשית בנעילה (חלון "אחת שאלתי" במקום אוצריא; ריק = אוצריא, בזיהוי אוטומטי). עובר דרך Settings: סיסמה, אימות דו-שלבי, נעיצה וחתימה</summary>
+    internal static void SetMainApp(string password, string path)
+    {
+        using var d = JsonDocument.Parse(new JsonObject { ["password"] = password ?? "", ["otzariaPath"] = path ?? "" }.ToJsonString());
+        Settings(d.RootElement);
+        _opCache = null;
+    }
+    internal static void RepinMain(string path) { PinOtzaria(path); Config.Save(); }
+
     /// <summary>כמו RequirePassword, אבל מקבל גם את קוד השחזור (כדי שלא ננעל מחוץ למדיניות סייר הקבצים)</summary>
     internal static void RequirePasswordOrRecovery(string password) => Verify(password, allowRecovery: true);
 
