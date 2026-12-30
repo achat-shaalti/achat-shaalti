@@ -104,5 +104,12 @@ public class HomeTests
     public void Dial_command(string cmd, string exe, string args) => Assert.Equal((exe, args), DialApps.Split(cmd, "031234567"));
 
     [Fact]
+    public void Phone_page_download_links_are_in_the_closed_list()
+    {
+        var used = System.Text.RegularExpressions.Regex.Matches(HomeForm.Resource("home.phone.js"), "data-n=\"(phonepc\\d*)\"").Select(x => x.Groups[1].Value).ToArray();
+        Assert.Equal(2, used.Length); Assert.All(used, k => Assert.StartsWith("https://github.com/Xnet2/", HomePolicy.Downloads[k]));
+    }
+
+    [Fact]
     public void Embedded_pages_exist() { Assert.Contains("<nav", HomeForm.Resource("home.shell.html")); Assert.Contains("fetchStream", HomeForm.Resource("home.sdk.js")); }
 }
