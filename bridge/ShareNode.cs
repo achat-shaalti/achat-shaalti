@@ -171,7 +171,7 @@ public sealed class ShareNode : IDisposable
         foreach (var r in (t ?? "").EnumerateRunes())
         {
             int v = r.Value; if (v is >= 0x202A and <= 0x202E or >= 0x2066 and <= 0x2069 or 0xFEFF) continue;
-            if (Rune.IsControl(r)) { if (lines && v is '\n' or '\t') b.Append(lines ? (char)v : ' '); continue; }
+            if (Rune.IsControl(r)) { if (v is '\n' or '\t') b.Append(lines ? (char)v : ' '); continue; }
             if (b.Length + r.Utf16SequenceLength > max) break; b.Append(r.ToString());
         }
         return b.ToString().Trim();
