@@ -446,3 +446,27 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 
 * הקלטת ההודעה של ההמתנה בקול המשתמש: `/phone/auto/greet` עם `id: "hold"`.
 * `/phone/line/status` מחזיר גם `hold`. `quiet` ב־`/phone/watch/set` נשלח תמיד, כי לפיו נקבע מתי נגמר הסדר.
+
+## נוסף ב־1.0.23, ל״אברך״ 0.28.0: שיתוף חידושים
+
+הפרוטוקול בין המחשבים: `docs/SHARE_PROTOCOL.md`. `with` = מזהה של חבר או של חבורה.
+
+| נתיב | גוף | תשובה |
+|---|---|---|
+| `/share/status` | | `{on, running, name, kol, visible, bt, popup, seder, id, friends, groups, near, pair, pairEnd, stamp}`. `stamp` משתנה כשיש הודעה חדשה או שינוי במצבה. `via`: ‏`lan / bt`, או ריק |
+| `/share/set` | `{on?, name?, kol?, visible?, bt?, popup?, seder?}` | `visible` בדקות, 0 עד 60 |
+| `/share/pair/start` | `{key}` מתוך `near` | הקוד מופיע ב־`status.pair.code` |
+| `/share/pair/answer` | `{ok}` | |
+| `/share/friend` | `{id, name?, block?, remove?}` | |
+| `/share/group` | `{id?, name, ids}` או `{id, remove}` | |
+| `/share/msgs` | | `{items:[{id, kind, text, re, quote, refs, time, out, with, peer, sent, got, best, read, file}]}` |
+| `/share/send` | `{with, kind: text\|q\|a, text, re?, quote?, refs?}` | `{id}` |
+| `/share/chidush` | `{with, title, name, data, refs?}` | `data`: קובץ `.chidush` ב־base64, עד 30MB |
+| `/share/file` | `{with}` | חלון בחירה של Windows. `{id}` או `{canceled}` |
+| `/share/answer` | `{id, ok}` | לקבל קובץ או חידוש, או לא |
+| `/share/take` | `{id}` | `{data}`: חידוש שהתקבל |
+| `/share/folder` | `{id}` | מציג בתיקייה קובץ שהתקבל |
+| `/share/close` | `{id, best?}` | סוגר שאלה, עם התשובה שהתקבלה |
+| `/share/read`, `/share/forget` | `{with}` | סימון כנקרא, מחיקת השיחה מהמחשב הזה |
+
+שגיאות: `off, busy, not_found, type, size, locked`.
