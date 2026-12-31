@@ -40,7 +40,7 @@ internal static class ShareBt
             RfcommServiceProvider p = null; StreamSocketListener l = null;
             try
             {
-                p = await RfcommServiceProvider.CreateAsync(RfcommServiceId.FromUuid(Service)); l = new StreamSocketListener(); l.ConnectionReceived += (_, e) => { var s = new Duplex(e.Socket); _ = Task.Run(() => ShareApi.Node.Serve(s, ct)); };
+                p = await RfcommServiceProvider.CreateAsync(RfcommServiceId.FromUuid(Service)); l = new StreamSocketListener(); l.ConnectionReceived += (o, e) => { var s = new Duplex(e.Socket); _ = Task.Run(() => ShareApi.Node.Serve(s, ct)); };
                 await l.BindServiceNameAsync(p.ServiceId.AsString(), SocketProtectionLevel.BluetoothEncryptionAllowNullAuthentication); p.StartAdvertising(l); State = "on"; await Task.Delay(Timeout.Infinite, ct);
             }
             catch (OperationCanceledException) { }
