@@ -435,6 +435,9 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 | `/phone/inbox` | | `{items:[{id, type, number, name, text, time, file, sec, at}]}`. סוגים: `note, later, rec` |
 | `/phone/inbox/done` | `{ids}` | מוחק את מה שנאסף |
 | `/phone/watch/names` | `{list:[[שם, מספר, הקשר?, הערה?]]}` | |
+| `/web/download` | `{id, inline?}` | `{running, name, size, data}`. מוריד מרשימה סגורה לתיקיית ההורדות, בלי לפתוח. אחרי 90 שניות ממשיך ברקע ומודיע. `inline`: גם התוכן ב־base64, עד 12MB |
+| `/rec/open` | `{file}` | פותח הקלטה בנגן של Windows |
+| `/rec/start` | גם `mic:false` | רק מה שנשמע במחשב |
 
 * הקלטת ההודעה של ההמתנה בקול המשתמש: `/phone/auto/greet` עם `id: "hold"`.
 * `/phone/line/status` מחזיר גם `hold`. `quiet` ב־`/phone/watch/set` נשלח תמיד, כי לפיו נקבע מתי נגמר הסדר.

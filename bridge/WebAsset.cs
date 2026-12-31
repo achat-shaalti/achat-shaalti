@@ -22,7 +22,93 @@ public static class WebAsset
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(12) };
     private static readonly Dictionary<string, (object Data, DateTime At)> Cache = new();
 
-    public static void Register() => Server.Route("/web/asset", Get);
+    /// <summary>קבצים בכתובת קבועה: נתוני זמני התפילות, והתוסף עצמו מהחנות</summary>
+    public static readonly Dictionary<string, (string Url, string Name)> Fixed = new()
+    {
+        ["minyanim"] = ("https://github.com/yossi8765/MapsOffline/releases/download/data-latest/minyanim.mapsdata", "minyanim.mapsdata"),
+        ["avrech"] = ("https://otzaria.org/api/plugins/6b2a1d67e9e3c241d56ad703/download", "אברך.otzplugin"),
+        ["katvan"] = ("https://otzaria.org/api/plugins/6b21891582d3c9caf0e4162f/download", "כתבן.otzplugin"),
+        ["lishkod"] = ("https://otzaria.org/api/plugins/6acd7058b9775d9e1a5ce96d/download", "לשקוד.otzplugin"),
+    };
+
+    public static void Register() { Server.Route("/web/asset", Get); Server.Route("/web/download", Download); }
+
+    // ---------- הורדה לתיקיית ההורדות, בלי דפדפן (1.0.22) ----------
+
+    private const long MaxBytes = 1_500_000_000; private const int MaxInline = 12_000_000;
+    private static readonly HttpClient Big = new() { Timeout = Timeout.InfiniteTimeSpan };
+    private static readonly SemaphoreSlim OneDownload = new(1, 1);
+
+    /// <summary>שרתים שאליהם מותר להפנות באמצע ההורדה</summary>
+    public static bool AllowedHost(Uri u) => u is { Scheme: "https", IsDefaultPort: true } && (u.Host is "github.com" or "otzaria.org" || u.Host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase) || u.Host.EndsWith(".otzaria.org", StringComparison.OrdinalIgnoreCase));
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, ExactSpelling = true)]
+    private static extern int SHGetKnownFolderPath(in Guid id, uint flags, IntPtr token, out IntPtr path);
+    public static string DownloadsFolder()
+    {
+        IntPtr p = IntPtr.Zero;
+        try { if (SHGetKnownFolderPath(new Guid("374DE290-123F-4565-9164-39C4925E467B"), 0, IntPtr.Zero, out p) == 0) return System.Runtime.InteropServices.Marshal.PtrToStringUni(p); }
+        finally { System.Runtime.InteropServices.Marshal.FreeCoTaskMem(p); }
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    }
+    /// <summary>שם שעוד לא תפוס: "קובץ (2).exe"</summary>
+    public static string FreeName(string folder, string name)
+    {
+        string f = Path.Combine(folder, name); for (int i = 2; File.Exists(f); i++) f = Path.Combine(folder, Path.GetFileNameWithoutExtension(name) + " (" + i + ")" + Path.GetExtension(name)); return f;
+    }
+
+    /// <summary>
+    /// מוריד קובץ מהרשימה הסגורה לתיקיית ההורדות. לא פותח ולא מריץ אותו, ומשאיר עליו את הסימון של Windows שהוא מהאינטרנט.
+    /// הורדה ארוכה ממשיכה ברקע (running), ובסופה מופיעה הודעה. inline: מוחזר גם התוכן, לקובץ נתונים קטן שהתוסף קורא
+    /// </summary>
+    private static async Task<object> Download(JsonElement b)
+    {
+        if (Kiosk.IsActive) throw new BridgeException("locked", "המחשב נעול. הפעולה אינה זמינה בזמן נעילה", 423);
+        string id = b.Req("id"), url, name;
+        if (Fixed.TryGetValue(id, out var x)) (url, name) = x;
+        else { var a = JsonSerializer.SerializeToElement(await Get(b)); url = a.Str("url"); name = string.Concat((a.Str("name") ?? "").Split(Path.GetInvalidFileNameChars())); }
+        if (!await OneDownload.WaitAsync(0)) throw new BridgeException("busy", "הורדה אחרת עוד לא הסתיימה", 409);
+        var job = Task.Run(async () => { try { return await Fetch(url, name); } finally { OneDownload.Release(); } });
+        if (await Task.WhenAny(job, Task.Delay(TimeSpan.FromSeconds(90))) != job)
+        {
+            _ = job.ContinueWith(t => Tray.Notify(Program.AppName, t.IsCompletedSuccessfully ? Lang.T("הקובץ ירד לתיקיית ההורדות: ", "Downloaded: ") + Path.GetFileName(t.Result) : Lang.T("ההורדה לא הושלמה: ", "The download failed: ") + name, ToolTipIcon.Info), TaskScheduler.Default);
+            return new { running = true, name };
+        }
+        string file = await job; long size = new FileInfo(file).Length;
+        return new { running = false, name = Path.GetFileName(file), size, data = b.Bool("inline") && Fixed.ContainsKey(id) && size <= MaxInline ? Convert.ToBase64String(await File.ReadAllBytesAsync(file)) : "" };
+    }
+
+    private static async Task<string> Fetch(string url, string name)
+    {
+        string folder = DownloadsFolder(), tmp = Path.Combine(folder, name + "." + Guid.NewGuid().ToString("N")[..6] + ".part");
+        try
+        {
+            Directory.CreateDirectory(folder);
+            using var q = new HttpRequestMessage(HttpMethod.Get, url); q.Headers.UserAgent.Add(new ProductInfoHeaderValue("achat-shaalti", Program.Version));
+            using var head = new CancellationTokenSource(TimeSpan.FromSeconds(40));
+            using var r = await Big.SendAsync(q, HttpCompletionOption.ResponseHeadersRead, head.Token);
+            if (!AllowedHost(r.RequestMessage?.RequestUri)) throw new BridgeException("blocked", "הקישור הפנה לאתר אחר, ולכן ההורדה נעצרה", 502);
+            if (!r.IsSuccessStatusCode) throw new BridgeException("blocked", "האתר לא מסר את הקובץ (" + (int)r.StatusCode + "). במחשב עם סינון ייתכן שהוא חסום", 502);
+            // דף חסימה של סינון במקום הקובץ
+            if (r.Content.Headers.ContentType?.MediaType == "text/html") throw new BridgeException("blocked", "במקום הקובץ התקבל דף אינטרנט. ייתכן שהאתר חסום במחשב הזה", 502);
+            await using (var src = await r.Content.ReadAsStreamAsync()) await using (var dst = File.Create(tmp))
+            {
+                var buf = new byte[81920]; long total = 0;
+                while (true)
+                {
+                    using var idle = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+                    int n = await src.ReadAsync(buf, idle.Token); if (n == 0) break; if ((total += n) > MaxBytes) throw new BridgeException("too_big", "הקובץ גדול מדי", 502);
+                    await dst.WriteAsync(buf.AsMemory(0, n));
+                }
+                if (total == 0 || r.Content.Headers.ContentLength is long want && want != total) throw new IOException("short");
+            }
+            string f = FreeName(folder, name); File.Move(tmp, f);
+            try { File.WriteAllText(f + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\nHostUrl=" + url + "\r\n"); } catch (Exception ex) when (ex is IOException or NotSupportedException or UnauthorizedAccessException) { }
+            return f;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException or UnauthorizedAccessException) { Config.Log("download: " + ex.GetType().Name); throw new BridgeException("network", "ההורדה לא הושלמה. בודקים את החיבור לאינטרנט ומנסים שוב", 502); }
+        finally { try { if (File.Exists(tmp)) File.Delete(tmp); } catch (IOException) { } }
+    }
 
     /// <summary>הקובץ מתוך תשובת GitHub: הראשון ששמו מתאים, ורק בכתובת ההורדה של אותו ריפו</summary>
     public static (string Url, string Name, long Size, string Tag)? Pick(JsonElement release, string repo, string pattern)

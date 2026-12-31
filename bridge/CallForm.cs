@@ -145,7 +145,7 @@ internal sealed class CallForm : Form
         bool inc = c.Call == "Incoming", live = c.Call is "Talking" or "Held", rec = _rec.File != null && _rec.File == Recorder.Current;
         _who.Text = name.Length > 0 ? name : c.Number.Length > 0 ? c.Number : Lang.T("מספר חסוי", "Private number");
         string where = c.OnPc ? Lang.T("הקול במחשב", "Sound on the computer") : Lang.T("הקול בטלפון", "Sound on the phone");
-        _state.Text = auto ? Lang.T("המחשב עונה עכשיו, והמתקשר שומע רק את ההודעה", "The computer is answering now")
+        _state.Text = auto ? Lang.T("המחשב עונה, והמתקשר שומע הודעה", "The computer is answering now")
             : hold.Length > 0 ? Time(c.Seconds) + "  ·  " + HoldName(hold)
             : inc ? (sub.Length > 0 ? sub : Lang.T("שיחה נכנסת", "Incoming call")) : c.Call == "Dialing" ? Lang.T("מחייג", "Dialing") : c.Call == "Held" ? Lang.T("בהמתנה", "On hold")
             : Time(c.Seconds) + "  ·  " + (c.Muted ? Lang.T("מושתק", "Muted") : where) + (rec ? "  ·  " + Lang.T("מקליט", "Recording") : "");
@@ -163,7 +163,7 @@ internal sealed class CallForm : Form
         var row = new List<(string G, string He, string En, Round.Look Look, Action F, bool Slash)>();
         void R(string g, string he, string en, Action f, Round.Look look = Round.Look.Plain, bool slash = false) => row.Add((g, he, en, look, f, slash));
         const string Phone = "\uE717", HangUp = "\uE778";
-        if (auto) { R(Phone, "לקחת את השיחה", "Take the call", PhoneAuto.Take, Round.Look.Good); R(HangUp, "ניתוק", "Hang up", () => Do("end"), Round.Look.Bad); }
+        if (auto) { R(Phone, "לענות", "Take it", PhoneAuto.Take, Round.Look.Good); R(HangUp, "ניתוק", "Hang up", () => Do("end"), Round.Look.Bad); }
         else if (inc)
         {
             R(Phone, "מענה", "Answer", () => { PhoneLine.Own(); Do("answer"); }, Round.Look.Good); R("\uE8BD", "הודעה", "Message", Leave);
@@ -184,7 +184,8 @@ internal sealed class CallForm : Form
         else R(HangUp, "ניתוק", "Hang up", () => Do("end"), Round.Look.Bad);
 
         bool mini = Mini;
-        _av.Visible = !mini; _info.Visible = !mini && info.Length > 0; _note.Visible = !mini && live && !auto;
+        // לא שואלים את Visible: כל עוד החלונית עצמה לא הוצגה הוא תמיד false
+        bool hasInfo = !mini && info.Length > 0, hasNote = !mini && live && !auto; _av.Visible = !mini; _info.Visible = hasInfo; _note.Visible = hasNote;
         if (mini)
         {
             // שורה אחת: שם, מצב, והפעולה הראשונה והאחרונה, כדי שאפשר לענות ולנתק בלי להגדיל
@@ -197,8 +198,8 @@ internal sealed class CallForm : Form
         {
             _who.Font = F(17, FontStyle.Bold); Set(_av, pad, S(14), S(44), S(44)); Set(_who, pad + S(54), S(12), W - pad * 2 - S(54) - S(50), S(26)); Set(_state, pad + S(54), S(38), W - pad * 2 - S(54), S(20));
             Set(_small, W - S(10) - S(52), S(10), S(26), S(26)); Set(_close, W - S(10) - S(26), S(10), S(26), S(26)); y = S(68);
-            if (_info.Visible) { _info.Text = info; int h = Math.Min(S(62), TextRenderer.MeasureText(info, _info.Font, new Size(W - pad * 2 - S(20), 0), TextFormatFlags.WordBreak).Height + S(14)); _info.Padding = new Padding(S(8), 0, S(8), 0); Set(_info, pad, y, W - pad * 2, h); y += h + S(10); }
-            if (_note.Visible) { Set(_note, pad, y, W - pad * 2, S(26)); y += _note.Height + S(12); }
+            if (hasInfo) { _info.Text = info; int h = Math.Min(S(62), TextRenderer.MeasureText(info, _info.Font, new Size(W - pad * 2 - S(20), 0), TextFormatFlags.WordBreak).Height + S(14)); _info.Padding = new Padding(S(8), 0, S(8), 0); Set(_info, pad, y, W - pad * 2, h); y += h + S(10); }
+            if (hasNote) { Set(_note, pad, y, W - pad * 2, S(26)); y += _note.Height + S(12); }
             void Line() { int w = (W - S(16)) / Math.Max(4, row.Count), l = (W - w * row.Count) / 2; for (int i = 0; i < row.Count; i++) { var q = row[i]; Add(q.G, q.He, q.En, q.Look, q.F, l + i * w, y, w, q.Slash); } y += S(70); row.Clear(); }
             Line();
             if (_more && live && !auto && hold.Length == 0 && c.Call == "Talking")

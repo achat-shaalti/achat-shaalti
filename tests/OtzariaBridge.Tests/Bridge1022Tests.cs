@@ -39,6 +39,16 @@ public class Bridge1022Tests
         Assert.Equal("יל", CallForm.Initials("יעקב לוי הכהן")); Assert.Equal("", CallForm.Initials("0501234567")); Assert.Equal("", CallForm.Initials(null));
     }
 
+    [Fact]
+    public void Downloads_stay_on_the_closed_list_and_never_overwrite()
+    {
+        foreach (var f in WebAsset.Fixed.Values) Assert.True(WebAsset.AllowedHost(new Uri(f.Url)), f.Url);
+        Assert.False(WebAsset.AllowedHost(new Uri("http://github.com/x"))); Assert.False(WebAsset.AllowedHost(new Uri("https://evilgithub.com/x")));
+        Assert.False(WebAsset.AllowedHost(new Uri("https://github.com.evil.net/x"))); Assert.False(WebAsset.AllowedHost(null));
+        string d = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()); Directory.CreateDirectory(d);
+        try { File.WriteAllText(Path.Combine(d, "a.exe"), "x"); Assert.Equal("a (2).exe", Path.GetFileName(WebAsset.FreeName(d, "a.exe"))); Assert.Equal("b.exe", Path.GetFileName(WebAsset.FreeName(d, "b.exe"))); } finally { Directory.Delete(d, true); }
+    }
+
     /// <summary>מצייר את כל המצבים. כש-POPUP_SHOTS מוגדר, נשמרות תמונות לבדיקת העיצוב</summary>
     [Fact]
     public void Popup_draws_every_state_inside_its_borders()
@@ -55,6 +65,7 @@ public class Bridge1022Tests
                     using var f = new CallForm(); f.CreateControl(); _ = f.Handle;
                     f.Draw(s.C, "יעקב לוי", "חברותא, סדר ב׳", "עצרנו בדף כ״ג ע״ב, להביא את הרשימה", s.Auto, s.Hold, true);
                     foreach (System.Windows.Forms.Control c in f.Controls) if (c.Width > 0 && c is CallForm.Round) Assert.True(f.ClientRectangle.Contains(c.Bounds), s.Name + " " + c.Text + " " + c.Bounds + " " + f.ClientSize);
+                    var note = f.Controls.OfType<System.Windows.Forms.TextBox>().Single(); if (s.Name == "talking") { Assert.True(note.Top > 60); foreach (var q in f.Controls.OfType<CallForm.Round>()) Assert.False(q.Bounds.IntersectsWith(note.Bounds)); }
                     var r = f.Controls.OfType<CallForm.Round>().ToList(); Assert.NotEmpty(r);
                     for (int i = 0; i < r.Count; i++) for (int j = i + 1; j < r.Count; j++) Assert.False(r[i].Bounds.IntersectsWith(r[j].Bounds), s.Name + ": " + r[i].Text + "/" + r[j].Text);
                     if (string.IsNullOrEmpty(dir)) continue;
