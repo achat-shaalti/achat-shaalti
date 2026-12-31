@@ -15,9 +15,9 @@ public static class WebAsset
         ["achat"] = ("achat-shaalti/achat-shaalti", @"^OtzariaBridge-Setup-[\d.]+\.exe$"),
         ["kolscribe"] = ("CESHLOMO/live-transcribe", @"^KolScribe-Setup\.exe$"),
         ["chavruta"] = ("yeuda-zaksh/chavruta", @"(?i)\.(exe|msi)$"),
-        ["phonepc"] = ("Xnet2/kosher-phone-pc", @"(?i)\.(exe|msi|zip)$"),
+        ["phonepc"] = ("Xnet2/kosher-phone-pc", @"^KosherPhonePC\.exe$"),
         ["phonepc10"] = ("Xnet2/kosher-phone-pc-win10", @"(?i)\.(exe|msi|zip)$"),
-        ["maps"] = ("yossi8765/MapsOffline", @"(?i)(setup|\.msi$).*|.*_x64.*\.exe$"),
+        ["maps"] = ("yossi8765/MapsOffline", @"(?i)_x64-setup\.exe$"),
     };
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(12) };
     private static readonly Dictionary<string, (object Data, DateTime At)> Cache = new();

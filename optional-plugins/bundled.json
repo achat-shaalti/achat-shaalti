@@ -5,8 +5,8 @@
     "repo": "Hadabadra/Prayer-pointA",
     "ref": "כולל",
     "dir": "src",
-    "commit": "801469753cf6447fe83d874b8dffa3d03b1bae79",
-    "version": "0.23.0"
+    "commit": "c1a2eb61ed8f39aa5e7c4b20c2996f39665a571c",
+    "version": "0.24.0"
   },
   {
     "file": "otzaria-screensaver.otzplugin",
@@ -14,8 +14,8 @@
     "repo": "achat-shaalti/achat-shaalti",
     "ref": "screensaver",
     "dir": "screensaver/src",
-    "commit": "8c609dabfb0364c33b1e697beb17f004b59764c1",
-    "version": "2.3.2"
+    "commit": "7befa61d76282802ed52845c67f2863f6e1f3f31",
+    "version": "2.4.0"
   },
   {
     "file": "brachat-hamazon.otzplugin",
@@ -32,8 +32,8 @@
     "repo": "Hadabadra/Prayer-pointA",
     "ref": "כיוון-תפילה",
     "dir": "kivun-tefila",
-    "commit": "3e25c65bcc48ad550e985fdcbdfffaae09e419cf",
-    "version": "5.7.2"
+    "commit": "27da777c5844d45a399174e010cd8f428d179560",
+    "version": "5.7.3"
   },
   {
     "file": "leshon-hakodesh.otzplugin",

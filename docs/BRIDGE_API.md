@@ -380,7 +380,7 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 
 הודעה: `{ id, number, time, sec, file }`. `sec: 0` = נענתה, ולא הושארה הודעה. להשמעה: `/rec/share` עם `file`. שגיאות: `no_voice` (אין ב־Windows קול עברי, ולא הוקלטה הודעה), `forbidden`, `locked`.
 
-**מגבלה:** `PhoneCall` של Windows אינו נותן לתוכנה גישה לזרם הקול. ההודעה מושמעת ברמקול ונקלטת במיקרופון, והמתקשר מוקלט מהצליל של המחשב.
+מ־1.0.21: ההודעה מושמעת ישר לערוץ הקול של הטלפון (`bridge/CallAudio.cs`), והמיקרופונים מושתקים. ראו למטה. עד 1.0.20 היא הושמעה ברמקול ונקלטה במיקרופון.
 
 ## פעולות ל״אברך״ 0.22.0 (`bridge/AvrechApi.cs`, מ־1.0.20)
 
@@ -401,3 +401,22 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 * זמני התפילות: נדרים פלוס – פרויקט זמני תפילות הארצי. חובה להציג את המקור ליד הנתונים. מבנה הנתונים נלמד מ־MapsOffline מאת יוסי מחשבים.
 * `/phone/profile` ניסיוני: בתקן השיחות של Bluetooth אין פקודה כזאת. מנסים `AT+CALM` בערוץ הנתונים, ו־ADB כשהוא מותקן במקומו הרשמי והטלפון אישר אותו.
 * `assets/avrech.dotm` נבנה בריפו Prayer-pointA, ענף `כולל`, `tools/word/build.py`. הגשר אינו משנה את הגדרות המאקרו של וורד.
+
+## נוסף ב־1.0.21, ל״אברך״ 0.24.0 ול״הגדרות מערכת״ 4.3.0
+
+| נתיב | גוף | תשובה |
+|---|---|---|
+| `/diag/events` | `{since?}` | `{boot, started, version, now, events:[{t, k, d}], busy:[{path, ms}]}`. סוגים: start, stop, killed, crash, update, port, slow, error, auto, line, sound, rec |
+| `/phone/auto/set` | גם `greetings:[{id, name, text}]`, `plan:[[מ, עד, id]]`, `def`, `reset` | החלון הראשון שמתאים קובע. מה שלא נשלח נשאר. `reset:false` לא מאפס את מונה התקלות |
+| `/phone/auto/take` | | המשתמש לוקח את השיחה מהמענה האוטומטי |
+| `/phone/line/release` | | משחרר את הטלפון. חיבור עם `auto:true` לא יתפוס אותו שוב |
+| `/phone/check` | `{id?}` | `{phone, paired, connected, need, calls, contacts, sound}`, ובכל אחד `{state, need}` |
+| `/phone/watch/set` | `{on, popup, quiet, loud, mode, silent, phone}` | החלונית שמעל התוכנות, והעברה לשקט ברקע |
+| `/phone/watch/names` | `{list:[[שם, מספר]]}` | נשמר מוצפן (DPAPI) |
+| `/phone/watch/alive` | | התוסף חי ומטפל בעצמו בשקט. הגשר פועל רק אחרי 150 שניות בלי סימן |
+| `/rec/start` | גם `kind: phone / chav / lesson`, `call` | הטקסטים לפי הסוג. `call:true`: עצירה שש שניות אחרי סוף השיחה |
+| `/rec/ks` | `{on}` | התוסף מפעיל האזנה ב״קול סופר״, והגשר יעצור אותה אם הוא נסגר |
+| `/web/asset` | `{id}` | `{url, name, size, tag}`: קובץ ההתקנה האחרון, מרשימה סגורה |
+
+* `/health` מחזיר גם `boot` ו־`started`. `/phone/line/status` גם `released` ו־`auto`. `/phone/devices` גם `btId` ו־`line`. `/rec/status` גם `last`.
+* תקלות של מענה אוטומטי: `stuck, channel, mic, unmute, play, silent`.
