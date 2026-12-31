@@ -63,6 +63,7 @@
     },
     load: async function (body) {
       var slot = body.querySelector('[data-slot=bridge]');
+      if (!slot) return; /* #498: העמוד הוחלף לפני שהטעינה התחילה */
       /* מסך פתיחה עם הסמל — מתג כיבוי */
       var spOn = true; try { spOn = localStorage.getItem('hb.splash') !== 'false'; } catch (e) { /* כלום */ }
       var spRow = document.createElement('div');
@@ -73,7 +74,10 @@
       spSw.addEventListener('click', function () { spOn = !spOn; try { localStorage.setItem('hb.splash', String(spOn)); } catch (e) { /* כלום */ } ui.setSwitch(spSw, spOn); });
       var h = null;
       try { h = await SS.bridge.probe(); } catch (e) { h = null; }
-      SS.setStatus(!!h);
+      if (h) SS.setStatus(true);
+      if (!slot.isConnected && !body.contains(slot)) return; /* #498: העמוד נבנה מחדש בזמן שחיכינו לגשר */
+      var log = document.createElement('div'); log.innerHTML = SS.link.html(ui); slot.parentNode.insertBefore(log, slot.nextSibling);
+      log.addEventListener('click', function (e) { if (e.target.closest('[data-act=link-clear]')) { SS.link.clear(); log.innerHTML = SS.link.html(ui); } });
       if (!h) {
         slot.innerHTML = '<div class="state-box">' + ui.icon('info') + '<div><b>זמין כשאחת שאלתי פועלת</b></div></div>';
         return;

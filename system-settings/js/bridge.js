@@ -36,6 +36,10 @@
     try { await hostCall('storage.set', { key: TOKEN_KEY, value: t }); } catch (e) { /* נשאר בזיכרון */ }
   }
 
+  /* מ-link.js. ברקע הוא אינו נטען, ואז רק timeout ו-transport */
+  function kindOf(code, msg) { return SS.link ? SS.link.kind(code, msg) : /timeout/i.test(String(code) + msg) ? 'timeout' : 'transport'; }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
   /* ---------- real transport ---------- */
   async function rawRequest(url, method, bodyObj, timeoutMs) {
     var headers = Object.assign({}, HEADERS);
@@ -46,7 +50,7 @@
     if (it && typeof it.then === 'function') it = await it;
     if (it && it.success === false) {
       var er = it.error || {};
-      throw BridgeError(er.code === 'error.timeout' ? 'timeout' : 'transport', er.message || er.code);
+      throw BridgeError(kindOf(er.code, er.message), er.message || er.code);
     }
     if (!it || typeof it[Symbol.asyncIterator] !== 'function') {
       throw BridgeError('transport', 'fetchStream returned no stream');
@@ -61,8 +65,7 @@
       }
     } catch (err) {
       var msg = (err && (err.message || err.code)) || String(err);
-      var code = /timeout/i.test(msg) ? 'timeout' : 'transport';
-      throw BridgeError(code, msg);
+      throw BridgeError(kindOf(err && err.code, msg), msg);
     }
     var json = null;
     try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
@@ -72,9 +75,11 @@
 
   var real = {
     port: null,
+    /* קודם הפורט שכבר עבד. כשל אינו מוחק אותו: הבקשה הבאה מנסה שוב באותו מקום */
     async probe() {
-      for (var i = 0; i < PORTS.length; i++) {
-        var p = PORTS[i];
+      var order = real.port ? [real.port].concat(PORTS.filter(function (x) { return x !== real.port; })) : PORTS;
+      for (var i = 0; i < order.length; i++) {
+        var p = order[i];
         try {
           await loadToken();
           var r = await rawRequest("http://127.0.0.1:" + p + "/health", "GET", null, 5000);
@@ -84,7 +89,6 @@
           }
         } catch (e) { /* next port */ }
       }
-      real.port = null;
       return null;
     },
     /* בקשת צימוד: הגשר מציג חלון אישור במחשב (עד 2 דקות) */
@@ -122,12 +126,17 @@
     },
     async callOnce(path, body, opts) {
       var timeout = (opts && opts.timeoutMs) || 15000;
-      var r;
-      try {
-        r = await rawRequest("http://127.0.0.1:" + real.port + path, "POST", body || {}, timeout);
-      } catch (e) {
-        if (e.code === 'transport') SS.bridge.onLost && SS.bridge.onLost();
-        throw e;
+      var r, t0 = Date.now();
+      for (var i = 0; ; i++) {
+        try { r = await rawRequest("http://127.0.0.1:" + real.port + path, "POST", body || {}, timeout); break; }
+        catch (e) {
+          /* מגבלת הקצב של אוצריא: הבקשה לא נשלחה כלל, ולכן בטוח לנסות שוב */
+          if (e.code === 'limit' && i < 4) { await sleep(150 * (i + 1)); continue; }
+          if (SS.link) { if (SS.link.fail({ path: path, ms: Date.now() - t0, kind: e.code })) SS.bridge.onLost && SS.bridge.onLost(); }
+          else if (e.code === 'transport') SS.bridge.onLost && SS.bridge.onLost();
+          if (e.code === 'refused' || e.code === 'limit') e.code = 'transport';
+          throw e;
+        }
       }
       if (r.json.ok) return { data: r.json.data };
       var err = r.json.error || {};

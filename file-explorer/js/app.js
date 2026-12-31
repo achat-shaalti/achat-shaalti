@@ -314,6 +314,7 @@
       throw e;
     }
     if (id !== S.loadId) return;
+    S.search = null;   /* #500: פתיחת תיקייה מתוך תוצאות חיפוש. בלי זה הנתיב השתנה, והרשימה המשיכה להציג את התוצאות */
     if (push && !S.prov.same(prev, r.path)) { S.back.push(prev); S.fwd = []; }
     S.path = r.path;
     S.isRoot = !!r.isRoot;

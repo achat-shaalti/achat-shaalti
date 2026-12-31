@@ -418,6 +418,7 @@
     if (!h) { if (state.connected || (!SS.bridge.isDemo && !document.getElementById('offline').dataset.built)) showOffline(); return false; }
     clearTimeout(state.probeTimer);
     var leftDemo = leaveViewOnly();
+    setTimeout(function () { linkOk(h); }, 0);
     var wasConnected = state.connected && !leftDemo;
     state.connected = true;
     setStatus(true);
@@ -452,7 +453,7 @@
     var tail = '';
     try { tail = ((await SS.bridge.call('/diag/logTail', {}, { timeoutMs: 15000 })) || {}).text || ''; } catch (e) { tail = ''; }
     var details = ('דיווח תקלות אוטומטי מהגשר (' + r.items.length + ')\nתוסף: הגדרות מערכת ' + SS.VERSION + '\n\n' +
-      r.items.map(function (x) { return x.text; }).join('\n\n=====\n\n') + (tail ? '\n\n===== יומן מקוצר =====\n' + tail : '')).slice(0, 5000);
+      r.items.map(function (x) { return x.text; }).join('\n\n=====\n\n') + (SS.link.report() ? '\n\n===== ניתוקים =====\n' + SS.link.report() : '') + (tail ? '\n\n===== יומן מקוצר =====\n' + tail : '')).slice(0, 5000);
     var res = null;
     var kind = r.items.some(function (x) { return /crash|קריסה/i.test(String(x.text || '')); }) ? 'crash' : 'bug';
     try { res = await window.Otzaria.call('feedback.report', { details: details, reportType: kind }); } catch (e) { res = null; }
@@ -497,19 +498,28 @@
   SS.bridge.onPairing = function (on) {
     if (on) SS.ui.toast(window.I18N && window.I18N.isEn() ? 'Approve the connection in the window that opened on the computer' : 'יש לאשר את החיבור בחלון שנפתח במחשב', 'info');
   };
+  /* כשל בבקשה: בודקים את הגשר עוד ועוד, ומכריזים ״לא מחובר״ רק אחרי כמה כשלים לאורך זמן (link.js) */
+  var checking = false;
   SS.bridge.onLost = function () {
-    if (!state.connected) return;
-    /* גשר עמוס (בקשות כבדות במקביל) עלול לפספס בדיקה בודדת — מכריזים "לא מחובר" רק אחרי שלוש בדיקות כושלות ברצף */
+    if (!state.connected || checking) return;
+    checking = true;
     (async function () {
-      for (var i = 0; i < 3; i++) {
-        var h = null;
-        try { h = await SS.bridge.probe(); } catch (e) { h = null; }
-        if (h) { setStatus(true); return; }
-        await new Promise(function (r) { setTimeout(r, 2000); });
-      }
-      showOffline();
+      try {
+        for (var i = 0; state.connected; i++) {
+          var t0 = Date.now(), h = null;
+          try { h = await SS.bridge.probe(); } catch (e) { h = null; }
+          if (h) { await linkOk(h); setStatus(true); return; }
+          SS.link.fail({ path: '/health', ms: Date.now() - t0, kind: 'transport' });
+          if (SS.link.isDown()) { SS.link.shown(); showOffline(); return; }
+          await new Promise(function (r) { setTimeout(r, Math.min(6000, 1500 * (i + 1))); });
+        }
+      } finally { checking = false; }
     })();
   };
+  async function linkOk(h) {
+    try { var o = await SS.link.ok(h, function (p, b, x) { return SS.bridge.call(p, b, x); }); if (o && o.shown) ui.toast('החיבור חזר. ' + SS.link.text(o.why), 'info'); }
+    catch (e) { /* אבחון בלבד */ }
+  }
 
   async function boot(payload) {
     if (state.booted) return;
@@ -526,7 +536,7 @@
     fb.addEventListener('click', function () {
       window.Feedback.open({
         ui: ui, plugin: 'הגדרות מערכת', version: SS.VERSION, bridge: SS.bridge,
-        extra: function () { return ['גשר: ' + (state.connected ? 'מחובר' : 'לא מחובר')]; }
+        extra: function () { var r = SS.link.report(); return ['גשר: ' + (state.connected ? 'מחובר' : 'לא מחובר')].concat(r ? ['ניתוקים אחרונים:', r] : []); }
       });
     });
     if (payload && payload.plugin && payload.plugin.version) SS.VERSION = payload.plugin.version;
@@ -538,7 +548,7 @@
       var s = sectionById(state.current);
       var body = document.querySelector('.section-body');
       if (s && body) secLoad(s, body);
-      SS.bridge.probe().then(function (h) { setStatus(!!h); if (!h) showOffline(); });
+      SS.bridge.probe().then(function (h) { if (h) setStatus(true); else { SS.link.fail({ path: '/health', ms: 0, kind: 'transport' }); SS.bridge.onLost(); } });
     });
     connect();
   }
@@ -578,7 +588,7 @@
       window.Otzaria.on('plugin.resumed', function () {
         state.suspended = false;
         if (!state.connected) connect();
-        else SS.bridge.probe().then(function (h) { if (!h) showOffline(); else { setStatus(true); SS.pushZmanimNow(); } });
+        else SS.bridge.probe().then(function (h) { if (!h) { SS.link.fail({ path: '/health', ms: 0, kind: 'transport' }); SS.bridge.onLost(); } else { setStatus(true); SS.pushZmanimNow(); } });
       });
     } else {
       document.body.classList.add('preview');
