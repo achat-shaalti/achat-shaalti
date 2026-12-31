@@ -68,10 +68,6 @@ end;
 // מושגי בקוד הדארט של אוצריא - מה שבאמת "פעיל" נקבע ב-DB הפנימי שלה, לא לפי
 // השם בדיסק), אז סורקים את כל תת-התיקיות של <id>\ ובודקים את המניפסט של כל אחת.
 // רק אם הבדיקה האוטומטית לא מצליחה תוך זמן סביר, שואלים את המשתמש כגיבוי.
-const
-  FxPluginId = 'com.chadbedera.fileexplorer';
-  SettingsPluginId = 'com.chadbedera.systemsettings';
-
 var
   PluginsConfirmed: Boolean;
   ExtraCodePage: TInputQueryWizardPage;
@@ -95,63 +91,13 @@ begin
   if c <> '' then Result := '"--code=' + c + '"';
 end;
 
-// Inno Setup's Pascal Script אין בו PosEx מובנה - חיפוש תת-מחרוזת החל ממיקום נתון
-function FindFrom(const SubStr, S: String; Offset: Integer): Integer;
-var
-  r: Integer;
-begin
-  if Offset < 1 then Offset := 1;
-  if Offset > Length(S) then begin Result := 0; exit; end;
-  r := Pos(SubStr, Copy(S, Offset, Length(S) - Offset + 1));
-  if r = 0 then Result := 0 else Result := r + Offset - 1;
-end;
-
-// חילוץ פשטני של "version": "..." מתוך manifest.json - מספיק למניפסטים שלנו (JSON שורה-אחר-שורה)
-function ManifestVersion(const InstallDir: String): String;
-var
-  lines: TArrayOfString;
-  i, p1, p2: Integer;
-begin
-  Result := '';
-  if not LoadStringsFromFile(InstallDir + '\manifest.json', lines) then exit;
-  for i := 0 to GetArrayLength(lines) - 1 do
-  begin
-    if Pos('"version"', lines[i]) = 0 then continue;
-    p1 := Pos(':', lines[i]);
-    if p1 = 0 then continue;
-    p1 := FindFrom('"', lines[i], p1);
-    if p1 = 0 then continue;
-    p2 := FindFrom('"', lines[i], p1 + 1);
-    if p2 <= p1 then continue;
-    Result := Copy(lines[i], p1 + 1, p2 - p1 - 1);
-    exit;
-  end;
-end;
-
-function PluginUpToDate(const PluginId: String): Boolean;
-var
-  parentDir, subDir: String;
-  rec: TFindRec;
-begin
-  Result := False;
-  parentDir := ExpandConstant('{userappdata}') + '\otzaria\plugins\installed\' + PluginId;
-  if not DirExists(parentDir) then exit;
-  if not FindFirst(parentDir + '\*', rec) then exit;
-  try
-    repeat
-      if (rec.Attributes and FILE_ATTRIBUTE_DIRECTORY = 0) or (rec.Name = '.') or (rec.Name = '..') then
-        continue;
-      subDir := parentDir + '\' + rec.Name;
-      if ManifestVersion(subDir) = '{#AppVersion}' then begin Result := True; exit; end;
-    until not FindNext(rec);
-  finally
-    FindClose(rec);
-  end;
-end;
-
+// הגשר עצמו בודק מה מותקן באוצריא (OtzariaPlugins.cs). WHY: ההשוואה כאן הייתה לגרסת הגשר, ולתוספים מספור משלהם,
+// ולכן ההודעה "לא זיהיתי שהתוספים הותקנו" הופיעה גם אחרי התקנה מוצלחת.
 function BothPluginsUpToDate(): Boolean;
+var
+  rc: Integer;
 begin
-  Result := PluginUpToDate(FxPluginId) and PluginUpToDate(SettingsPluginId);
+  Result := Exec(ExpandConstant('{app}\OtzariaBridge.exe'), '--plugins-ok', '', SW_HIDE, ewWaitUntilTerminated, rc) and (rc = 0);
 end;
 
 procedure RerunPluginInstall();

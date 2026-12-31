@@ -112,6 +112,7 @@ internal sealed class HomeForm : Form
         };
         DeployBundled();
         await RefreshPolicy();
+        FromOtzaria();
         c.Navigate("https://" + ShellHost + "/");
         _poll.Start();
         if (_smoke != null) _ = Smoke();
@@ -202,7 +203,7 @@ internal sealed class HomeForm : Form
             case "book": return HomeBook.Load();
             case "booksave": HomeBook.Save(m["data"]); return null;
             case "catalog": return Catalog();
-            case "check": return await Check();
+            case "check": FromOtzaria(); Say("state", State()); return await Check();
             case "install": await Admin(m); return await InstallFromCatalog(id);
             case "file": await Admin(m); return PickFile();
             case "fileok": return InstallPicked();
@@ -295,15 +296,24 @@ internal sealed class HomeForm : Form
             catch (Exception ex) { Config.Log("home bundled " + res + ": " + ex.Message); }
     }
 
+    /// <summary>תוסף שלנו שהותקן או עודכן באוצריא מגיע גם לכאן. לא כשיש סיסמת נעילה, כי אז התקנה כאן דורשת אותה</summary>
+    private void FromOtzaria()
+    {
+        if (Locked || _policy?["hasPassword"]?.GetValue<bool>() != false) return; var gone = Removed(); var have = Installed().ToDictionary(m => m.Id, m => m.Version);
+        foreach (var e in HomeCatalog.All)
+            try { if (!gone.Contains(e.Id) && !_tabs.ContainsKey("plugin:" + e.Id)) OtzariaPlugins.Copy(e.Id, have.GetValueOrDefault(e.Id), HomeFiles.PluginsRoot); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException) { Config.Log("home from otzaria " + e.Id + ": " + ex.GetType().Name); }
+    }
+
     internal static bool Newer(string a, string b) => Version.TryParse(a, out var x) && (!Version.TryParse(b, out var y) || x > y);
 
     private JsonNode Catalog()
     {
         var inst = Installed(); var a = new JsonArray();
-        foreach (var e in HomeCatalog.All) { var m = inst.FirstOrDefault(x => x.Id == e.Id); a.Add(Row(e.Id, Lang.T(e.Name, e.NameEn), e.About, m?.Version, e.NeedsOtzaria, true)); }
+        foreach (var e in HomeCatalog.All) { var m = inst.FirstOrDefault(x => x.Id == e.Id); a.Add(Row(e.Id, Lang.T(e.Name, e.NameEn), e.About, m?.Version, e.NeedsOtzaria, true, OtzariaPlugins.Find(e.Id)?.Version)); }
         foreach (var m in inst.Where(x => HomeCatalog.Find(x.Id) == null)) a.Add(Row(m.Id, m.Name, m.Description, m.Version, m.Permissions.Any(p => p.StartsWith("reader.") || p.StartsWith("library.")), false));
         return a;
-        static JsonObject Row(string id, string n, string d, string v, bool otz, bool own) => new() { ["id"] = id, ["name"] = n, ["about"] = d, ["version"] = v, ["otz"] = otz, ["own"] = own };
+        static JsonObject Row(string id, string n, string d, string v, bool otz, bool own, string inOtz = null) => new() { ["inOtz"] = inOtz, ["id"] = id, ["name"] = n, ["about"] = d, ["version"] = v, ["otz"] = otz, ["own"] = own };
     }
 
     private async Task<JsonNode> Check()

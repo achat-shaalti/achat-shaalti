@@ -11,10 +11,10 @@ public class ShareTests
 {
     private sealed class Pc : IShareHost, IDisposable
     {
-        public readonly Dictionary<string, byte[]> D = new(); public readonly List<string> Logs = new(), Popups = new(); public string Asked = "", Ended = ""; public bool Paused { get; set; }
+        public readonly Dictionary<string, byte[]> D = new(); public readonly List<string> Logs = new(), Popups = new(); public string Asked = "", Ended = ""; public bool Paused { get; set; } public bool Offline { get; set; } public IShareRelay R;
         public string InboxDir { get; } = Path.Combine(Path.GetTempPath(), "share-" + Guid.NewGuid().ToString("N")); public ShareNode N; private readonly int _udp, _to;
-        public Pc(string name, int udp, int to) { _udp = udp; _to = to; Boot(); N.Change(s => { s.On = true; s.Name = name; s.VisibleUntil = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 600; }); }
-        public void Boot() => N = new ShareNode(this, _udp, 0, () => new[] { new IPEndPoint(IPAddress.Loopback, _to) });
+        public Pc(string name, int udp, int to, IShareRelay relay = null) { _udp = udp; _to = to; R = relay; Boot(); N.Change(s => { s.On = true; s.Net = relay != null; s.Name = name; s.VisibleUntil = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 600; }); }
+        public void Boot() => N = new ShareNode(this, _udp, 0, () => _to == 0 ? Array.Empty<IPEndPoint>() : new[] { new IPEndPoint(IPAddress.Loopback, _to) }, R) { RelaySlot = 30 };
         public byte[] Load(string n) { lock (D) return D.GetValueOrDefault(n); } public void Save(string n, byte[] b) { lock (D) D[n] = b; } public void Remove(string n) { lock (D) D.Remove(n); }
         public void Log(string s) { lock (Logs) Logs.Add(s); } public void Arrived(ShareMsg m, string who) { lock (Popups) Popups.Add(who + "|" + m.Kind + "|" + m.Text); }
         public void PairAsked(string n, string c) => Asked = n + "|" + c; public void PairEnded(bool ok, string n) => Ended = ok + "|" + n;
@@ -120,5 +120,42 @@ public class ShareTests
     {
         var (a, b) = Two(); using var _a = a; using var _b = b; await Pair(a, b); string g = new('c', 24); a.N.Change(s => s.Groups.Add(new ShareGroup { Id = g, Name = "החבורה", Ids = { b.N.Id } })); a.N.Send(g, new ShareMsg { Kind = "q", Text = "לכולם" });
         await Until(() => b.Ms.Length == 1, "הודעה בחבורה"); Assert.Equal(g, b.Ms[0].GetProperty("with").GetString()); Assert.Equal("החבורה", b.St.GetProperty("groups")[0].GetProperty("name").GetString()); b.N.Send(g, new ShareMsg { Text = "תשובה" }); await Until(() => a.Ms.Length == 2, "חזרה"); Assert.Equal(g, a.Ms[1].GetProperty("with").GetString());
+    }
+
+    /// <summary>כמו שרת הממסר האמיתי: 8KB להודעה, מאה אחרונות, ומי שלא הקשיב לא מקבל את מה שלפניו</summary>
+    private sealed class Relay : IShareRelay
+    {
+        private sealed class Room { public long Seq; public readonly List<(long N, string B)> Log = new(); } private readonly Dictionary<string, Room> _r = new(); public int Sent, Polls; public readonly List<string> All = new();
+        private Room Of(string r) { if (r.Length != 16) throw new HttpRequestException("404"); lock (_r) return _r.TryGetValue(r, out var x) ? x : _r[r] = new(); }
+        public Task Send(string room, string body, CancellationToken ct) { if (System.Text.Encoding.UTF8.GetByteCount(body) > 8192) throw new HttpRequestException("413"); var r = Of(room); lock (_r) { Sent++; lock (All) All.Add(body); r.Log.Add((++r.Seq, body)); if (r.Log.Count > 100) r.Log.RemoveAt(0); } return Task.Delay(5, ct); }
+        public async Task<(long, List<string>)> Poll(string room, long since, int wait, CancellationToken ct) { var r = Of(room); long at; lock (_r) { Polls++; at = since < 0 ? r.Seq : since; } for (int i = 0; ; i++) { lock (_r) { var l = r.Log.Where(x => x.N > at).Select(x => x.B).ToList(); if (l.Count > 0 || i >= wait * 50) return (r.Seq, l); } await Task.Delay(20, ct); } }
+    }
+    private static async Task<(Pc, Pc)> Far(IShareRelay r)
+    {
+        int p = Interlocked.Add(ref _port, 2); var a = new Pc("ראובן", p, 0, r); var b = new Pc("שמעון", p + 1, 0, r); foreach (var x in new[] { a, b }) x.N.Change(s => s.VisibleUntil = 0); string code = b.N.InviteMake(); Assert.Matches("^[A-Z2-9]{10}$", code); await Task.Delay(1500); a.N.InviteJoin(code.ToLowerInvariant().Insert(5, "-"));
+        await Until(() => b.Asked.Length > 0 && a.St.GetProperty("pair") is { ValueKind: JsonValueKind.Object } q && q.GetProperty("code").GetString().Length == 6, "קוד מרחוק"); Assert.Equal("ראובן|" + a.St.GetProperty("pair").GetProperty("code").GetString(), b.Asked); a.N.PairAnswer(true); b.N.PairAnswer(true); await Until(() => a.Ended.Length > 0 && b.Ended.Length > 0, "סיום"); Assert.Equal("True|שמעון", a.Ended); return (a, b);
+    }
+
+    [Fact]
+    public async Task Remote_friends_pair_chat_and_send_a_chidush_through_a_blind_server()
+    {
+        var r = new Relay(); var (a, b) = await Far(r); using var _a = a; using var _b = b; a.N.Send(b.N.Id, new ShareMsg { Text = "secret-word" }); await Until(() => b.Ms.Length == 1 && a.Ms[0].GetProperty("got").GetInt32() == 1, "הודעה מרחוק", 90); Assert.Equal("net", a.St.GetProperty("friends")[0].GetProperty("via").GetString());
+        byte[] z = RandomNumberGenerator.GetBytes(300_000); var c = b.N.SendChidush(a.N.Id, "חידוש", "ח.chidush", z, null); await Until(() => a.Ms.Length == 2, "הצעה", 90); a.N.Answer(c.Id, true); await Until(() => a.Ms[1].GetProperty("file").GetProperty("state").GetString() == "got", "קבלה מרחוק", 90); Assert.Equal(z, a.N.Chidush(c.Id));
+        lock (r.All) { Assert.DoesNotContain(r.All, m => m.Contains("secret-word") || m.Contains(a.N.Id) || m.Contains(b.N.Id) || m.Contains(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes("secret-word"))[..12])); }
+        string src = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".pdf"); File.WriteAllBytes(src, new byte[5000]); try { var f = await a.N.SendFile(b.N.Id, src); await Until(() => b.Ms.Length == 3, "הצעת קובץ", 90); b.N.Answer(f.Id, true); await Task.Delay(4000); Assert.Equal("wanted", b.Ms[2].GetProperty("file").GetProperty("state").GetString()); } finally { File.Delete(src); }
+    }
+
+    [Fact]
+    public async Task Remote_waits_when_the_server_or_the_internet_is_off()
+    {
+        var r = new Relay(); var (a, b) = await Far(r); using var _a = a; using var _b = b; b.Offline = true; await Task.Delay(500); a.N.Send(b.N.Id, new ShareMsg { Text = "מחכה" }); await Task.Delay(5000); Assert.Empty(b.Ms); b.Offline = false; await Until(() => b.Ms.Length == 1, "אחרי שחזר", 120); await Task.Delay(500); Assert.Single(b.Ms);
+    }
+
+    [Fact]
+    public async Task Picture_reaches_the_friend_and_only_a_real_jpeg_passes()
+    {
+        var (a, b) = Two(); using var _a = a; using var _b = b; byte[] j = new byte[900]; j[0] = 0xFF; j[1] = 0xD8; j[2] = 0xFF; string img = Convert.ToBase64String(j); a.N.Change(s => { s.Img = img; s.Kol = "כולל"; }); await Pair(a, b); await Until(() => b.N.Read(s => s.Friends[0].Img) == img, "תמונה אחרי חיבור");
+        a.N.Change(s => { s.Img = ""; s.Kol = "אחר"; }); a.N.Announce(); await Until(() => b.N.Read(s => s.Friends[0].Img.Length == 0 && s.Friends[0].Kol == "אחר"), "הסרה"); Assert.Empty(b.Ms); Assert.Empty(b.Popups);
+        Assert.Equal("", ShareNode.Image(Convert.ToBase64String(new byte[900]))); Assert.Equal("", ShareNode.Image("<svg>")); Assert.Equal("", ShareNode.Image(new string('A', 40000))); Assert.Equal(img, ShareNode.Image(img));
     }
 }
