@@ -27,12 +27,13 @@ public static class ShareApi
         // בלי שמות, בלי תוכן ובלי כתובות
         public void Log(string s) => Config.Log(s);
         public bool Paused => Kiosk.IsActive;
+        public bool Offline => OfflineMode.IsOn();
         public string InboxDir => Path.Combine(WebAsset.DownloadsFolder(), Lang.T("אברך - קבצים מחברים", "Avrech - files from friends"));
         public void Arrived(ShareMsg m, string who) => _wake.Set();
         public void PairAsked(string name, string code) => ShareForm.Pair(name, code);
         public void PairEnded(bool ok, string name) { ShareForm.EndPair(); if (ok) Tray.Notify(Program.AppName, Lang.T("חובר: ", "Connected: ") + name, ToolTipIcon.Info); }
     }
-    internal static readonly ShareNode Node = new(new Host());
+    internal static readonly ShareNode Node = new(new Host(), relay: new ZakshRelay());
     private static readonly AutoResetEvent _wake = new(false); private static Thread _loop;
 
     private static void NotLocked() { if (Kiosk.IsActive) throw new BridgeException("locked", "המחשב נעול. הפעולה אינה זמינה בזמן נעילה", 423); }
@@ -51,6 +52,8 @@ public static class ShareApi
         Route("/share/set", b => { Set(b); return Node.Status(); });
         Route("/share/pair/start", b => { Node.PairStart(b.Req("key")); return new { started = true }; });
         Route("/share/pair/answer", b => { ShareForm.EndPair(); return new { done = Node.PairAnswer(b.Bool("ok")) }; });
+        Route("/share/invite", b => { if (b.Bool("end")) { Node.InviteEnd(); return Node.Status(); } string code = b.Str("code", ""); if (code.Length == 0) return new { code = Node.InviteMake() }; try { Node.InviteJoin(code); } catch (ArgumentException) { throw new BridgeException("code", "הקוד צריך להיות בן 10 תווים"); } return new { started = true }; });
+        Route("/share/pics", _ => new { me = Node.Read(s => s.Img), friends = Node.Pictures() });
         Route("/share/friend", b => { Friend(b); return Node.Status(); });
         Route("/share/group", b => { Group(b); return Node.Status(); });
         Route("/share/send", b => new { id = Node.Send(b.Req("with"), Text(b)).Id });
@@ -64,8 +67,13 @@ public static class ShareApi
         Server.Route("/share/file", async b => { NotLocked(); return await PickAndSend(b.Req("with")); });
     }
 
-    private static void Set(JsonElement b) => Node.Change(s =>
+    private static void Set(JsonElement b)
     {
+        string was = Node.Read(s => s.Img + "|" + s.Kol); Change(b); if (Node.Read(s => s.Img + "|" + s.Kol) != was) Node.Announce();
+    }
+    private static void Change(JsonElement b) => Node.Change(s =>
+    {
+        if (b.Has("img")) s.Img = ShareNode.Image(b.Str("img", "")); if (b.BoolOpt("net") is { } net) s.Net = net;
         if (b.Has("name")) s.Name = ShareNode.Clean(b.Str("name", ""), 40); if (b.Has("kol")) s.Kol = ShareNode.Clean(b.Str("kol", ""), 60);
         if (b.BoolOpt("on") is { } on) { if (on && s.Name.Length == 0) throw BridgeException.BadRequest("חסר שם"); s.On = on; if (!on) s.VisibleUntil = 0; }
         // גלוי למי שאינו חבר: תמיד לזמן קצוב, עד שעה
@@ -130,7 +138,7 @@ public static class ShareApi
     /// <summary>מה להציג: הודעה אחת, וכמה עוד מחכות. בזמן הסדרים מחכים, אלא אם נבחר אחרת</summary>
     internal static (ShareMsg M, string Who, int More)? Next(ShareState s, bool inSeder)
     {
-        if (!s.On || !s.Popup || inSeder && !s.InSeder) return null; var l = s.Msgs.Where(m => !m.Out && !m.Shown && !m.Read && m.Kind is not ("close" or "no" or "got") && s.Friends.Any(f => f.Id == m.Peer && !f.Blocked)).ToList();
+        if (!s.On || !s.Popup || inSeder && !s.InSeder) return null; var l = s.Msgs.Where(m => !m.Out && !m.Shown && !m.Read && m.Kind is not ("close" or "no" or "got" or "me") && s.Friends.Any(f => f.Id == m.Peer && !f.Blocked)).ToList();
         return l.Count == 0 ? null : (l[^1], s.Friends.First(f => f.Id == l[^1].Peer).Name, l.Count - 1);
     }
     private static void Loop()
