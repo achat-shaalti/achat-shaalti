@@ -18,7 +18,9 @@ public static class PhoneWatch
     public sealed record Settings(bool On, string Popup, long[][] Quiet, string[] Loud, string Mode, string Phone, long[][] Silent);
     private static readonly object Gate = new();
     private static Settings _s = new(false, "always", Array.Empty<long[]>(), Array.Empty<string>(), "", "", Array.Empty<long[]>());
-    private static Dictionary<string, string> _names = new();
+    /// <summary>שם, הקשר (״חברותא, סדר ב׳״), וההערה מהשיחה הקודמת. השניים האחרונים רשות</summary>
+    public sealed record Person(string Name, string Sub = "", string Note = "");
+    private static Dictionary<string, Person> _names = new();
     private static Thread _loop;
     private static DateTime _alive = DateTime.MinValue;
     private static string NamesFile => Path.Combine(Config.Dir, "phone-names.dat");
@@ -62,11 +64,7 @@ public static class PhoneWatch
 
     private static void SetNames(JsonElement b)
     {
-        var d = new Dictionary<string, string>();
-        if (b.TryGetProperty("list", out var a) && a.ValueKind == JsonValueKind.Array)
-            foreach (var x in a.EnumerateArray().Take(20000))
-                if (x.ValueKind == JsonValueKind.Array && x.GetArrayLength() == 2 && x[0].ValueKind == JsonValueKind.String && x[1].ValueKind == JsonValueKind.String && Num(x[1].GetString()) is { Length: > 2 } n)
-                { string name = new string(x[0].GetString().Where(c => !char.IsControl(c)).Take(80).ToArray()); d.TryAdd(n, name); }
+        var d = Names(b);
         lock (Gate) _names = d;
         try
         {
@@ -75,12 +73,27 @@ public static class PhoneWatch
         }
         catch (Exception ex) when (ex is IOException or CryptographicException or UnauthorizedAccessException) { Config.Log("phone names: " + ex.GetType().Name); }
     }
-    public static string NameOf(string number) { lock (Gate) return _names.TryGetValue(Num(number), out var n) ? n : ""; }
+    /// <summary>[[שם, מספר, הקשר?, הערה?]]</summary>
+    public static Dictionary<string, Person> Names(JsonElement b)
+    {
+        var d = new Dictionary<string, Person>();
+        if (b.TryGetProperty("list", out var a) && a.ValueKind == JsonValueKind.Array)
+            foreach (var x in a.EnumerateArray().Take(20000))
+                if (x.ValueKind == JsonValueKind.Array && x.GetArrayLength() is >= 2 and <= 4 && x.EnumerateArray().All(v => v.ValueKind == JsonValueKind.String) && Num(x[1].GetString()) is { Length: > 2 } n)
+                {
+                    string T(int i, int max) => x.GetArrayLength() > i ? new string(x[i].GetString().Where(c => !char.IsControl(c)).Take(max).ToArray()) : "";
+                    d.TryAdd(n, new(T(0, 80), T(2, 80), T(3, 160)));
+                }
+        return d;
+    }
+    public static Person Who(string number) { lock (Gate) return _names.TryGetValue(Num(number), out var n) ? n : new(""); }
+    internal static long[][] QuietHours { get { lock (Gate) return _s.Quiet; } }
+    internal static bool InQuiet() => In(QuietHours, DateTime.UtcNow);
 
     public static void Start()
     {
         try { lock (Gate) _s = JsonSerializer.Deserialize<Settings>(Config.Get(KSet, "")) ?? _s; } catch (Exception ex) when (ex is JsonException or NotSupportedException) { }
-        try { if (File.Exists(NamesFile)) lock (Gate) _names = JsonSerializer.Deserialize<Dictionary<string, string>>(ProtectedData.Unprotect(File.ReadAllBytes(NamesFile), null, DataProtectionScope.CurrentUser)) ?? new(); }
+        try { if (File.Exists(NamesFile)) lock (Gate) _names = JsonSerializer.Deserialize<Dictionary<string, Person>>(ProtectedData.Unprotect(File.ReadAllBytes(NamesFile), null, DataProtectionScope.CurrentUser)) ?? new(); }
         catch (Exception ex) when (ex is IOException or CryptographicException or JsonException) { Config.Log("phone names: " + ex.GetType().Name); }
         Run();
     }
@@ -114,7 +127,7 @@ public static class PhoneWatch
         bool quiet = s.Popup == "quiet" && In(s.Quiet, DateTime.UtcNow) && !s.Loud.Contains(Num(c.Number));
         bool show = s.On && s.Popup != "no" && c.Call.Length > 0 && !Kiosk.IsActive && !(c.Call == "Incoming" && quiet) && !OtzariaInFront();
         CallForm.Update(c, show);
-        if (n % 20 == 0) await Profile(s);
+        if (n % 20 == 0) { PhoneInbox.Remind((long)(DateTime.UtcNow - DateTime.UnixEpoch).TotalMinutes); await Profile(s); }
     }
 
     /// <summary>שקט או רטט בשעות הלימוד. כשאוצריא פתוחה "אברך" עושה זאת בעצמו (alive), והגשר רק זוכר מה המצב</summary>
@@ -137,107 +150,4 @@ public static class PhoneWatch
         try { GetWindowThreadProcessId(GetForegroundWindow(), out uint pid); if (pid == 0) return false; using var p = Process.GetProcessById((int)pid); return p.ProcessName.Equals("otzaria", StringComparison.OrdinalIgnoreCase); }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { return false; }
     }
-}
-
-/// <summary>החלונית: מעל כל התוכנות, בלי לקחת את המיקוד מהתוכנה שעובדים בה. נגררת, מתכווצת לשורה אחת, וזוכרת את המקום</summary>
-internal sealed class CallForm : Form
-{
-    private static CallForm _f;
-    private static string _hidden = ""; // השיחה שהמשתמש הסתיר
-    private readonly Label _who = new() { AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
-    private readonly Label _state = new() { AutoSize = false, Dock = DockStyle.Bottom, Height = 22, TextAlign = ContentAlignment.MiddleLeft, ForeColor = Color.DimGray };
-    private readonly FlowLayoutPanel _btns = new() { Dock = DockStyle.Bottom, Height = 78, WrapContents = true, Padding = new Padding(6, 2, 6, 4) };
-    private readonly Panel _head = new() { Dock = DockStyle.Fill, Padding = new Padding(12, 4, 8, 0) };
-    private readonly Button _small = Btn("", 30), _close = Btn("✕", 30);
-    private string _key = "";
-    private Point _drag;
-    private static bool Mini { get => Config.Get("phone.popup.mini", false); set { Config.Set("phone.popup.mini", value); Config.Save(); } }
-
-    protected override bool ShowWithoutActivation => true;
-    protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x08000000 | 0x00000080 | 0x00000008; return p; } } // NOACTIVATE, TOOLWINDOW, TOPMOST
-
-    private static Button Btn(string t, int w = 0) { var b = new Button { Text = t, FlatStyle = FlatStyle.Flat, BackColor = Color.White, ForeColor = UiStyle.GoldText, Height = 32, Margin = new Padding(2), TabStop = false, AutoSize = w == 0, Padding = new Padding(w == 0 ? 4 : 0, 0, w == 0 ? 4 : 0, 0) }; if (w > 0) b.Width = w; b.FlatAppearance.BorderColor = UiStyle.Line; return b; }
-
-    private CallForm()
-    {
-        FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual; AutoScaleMode = AutoScaleMode.Dpi;
-        Font = new Font("Segoe UI", 9.5f); _who.Font = new Font("Segoe UI", 12f, FontStyle.Bold); BackColor = UiStyle.Page;
-        RightToLeft = Lang.En ? RightToLeft.No : RightToLeft.Yes; _who.UseMnemonic = false;
-        AccessibleName = Text = Lang.T("שיחה", "Call");
-        var top = new FlowLayoutPanel { Dock = Lang.En ? DockStyle.Right : DockStyle.Left, Width = 74, FlowDirection = FlowDirection.LeftToRight, WrapContents = false };
-        _close.AccessibleName = Lang.T("הסתרה. השיחה נמשכת", "Hide. The call goes on"); _small.AccessibleName = Lang.T("הקטנה או הגדלה", "Shrink or expand");
-        _small.Click += (_, _) => { Mini = !Mini; _key = ""; Fit(); }; _close.Click += (_, _) => { _hidden = Id(PhoneLine.State()); Hide(); };
-        top.Controls.AddRange(new Control[] { _close, _small }); _head.Controls.Add(_who); _head.Controls.Add(_state); _head.Controls.Add(top);
-        Controls.Add(_head); Controls.Add(_btns);
-        foreach (Control c in new Control[] { _head, _who, _state })
-        {
-            c.MouseDown += (_, e) => _drag = e.Location;
-            c.MouseMove += (_, e) => { if (e.Button == MouseButtons.Left) Location = new Point(Location.X + e.X - _drag.X, Location.Y + e.Y - _drag.Y); };
-            c.MouseUp += (_, _) => { Config.Set("phone.popup.x", Left); Config.Set("phone.popup.y", Top); Config.Save(); };
-        }
-        Paint += (_, e) => e.Graphics.DrawRectangle(new Pen(UiStyle.Gold), 0, 0, Width - 1, Height - 1);
-        Padding = new Padding(1);
-    }
-
-    private void Fit()
-    {
-        _small.Text = Mini ? "▢" : "–"; _btns.Visible = !Mini; float k = DeviceDpi / 96f;
-        Size = new Size((int)(330 * k), (int)((Mini ? 54 : 140) * k));
-        var a = (Screen.PrimaryScreen ?? Screen.AllScreens[0]).WorkingArea;
-        var p = new Point(Config.Get("phone.popup.x", a.Right - Width - 16), Config.Get("phone.popup.y", a.Bottom - Height - 16));
-        // מסך שנותק: חוזרים למסך הראשי
-        if (!Screen.AllScreens.Any(s => s.WorkingArea.Contains(new Rectangle(p, new Size(60, 30))))) p = new Point(a.Right - Width - 16, a.Bottom - Height - 16);
-        Location = p;
-    }
-
-    private static string Id(PhoneLine.Snapshot c) => c.Number + "|" + c.Direction;
-    public static void Reveal() { _hidden = ""; }
-
-    /// <summary>נקרא כל שנייה. null = אין שיחה</summary>
-    public static void Update(PhoneLine.Snapshot c, bool show)
-    {
-        if (c == null || c.Call.Length == 0) _hidden = "";
-        if (_f == null && !show) return;
-        Tray.Invoke(() =>
-        {
-            if (!show || _hidden == Id(c)) { if (_f is { Visible: true }) _f.Hide(); return; }
-            if (_f == null || _f.IsDisposed) _f = new CallForm();
-            _f.Draw(c); if (!_f.Visible) { _f.Fit(); _f.Show(); }
-        });
-    }
-
-    private void Draw(PhoneLine.Snapshot c)
-    {
-        string name = PhoneWatch.NameOf(c.Number); bool auto = PhoneAuto.Handling;
-        _who.Text = name.Length > 0 ? name : c.Number.Length > 0 ? c.Number : Lang.T("מספר חסוי", "Private number");
-        _state.Text = auto ? Lang.T("״אחת שאלתי״ עונה עכשיו", "Achat Sha'alti is answering") : c.Call switch
-        {
-            "Incoming" => Lang.T("שיחה נכנסת", "Incoming call"), "Dialing" => Lang.T("מחייג", "Dialing"), "Held" => Lang.T("בהמתנה", "On hold"),
-            _ => (c.Seconds / 60) + ":" + (c.Seconds % 60).ToString("00") + " · " + (c.OnPc ? Lang.T("הקול במחשב", "Sound on the computer") : Lang.T("הקול בטלפון", "Sound on the phone")) + (c.Muted ? " · " + Lang.T("מושתק", "Muted") : "") + (Recorder.Current.Length > 0 ? " · " + Lang.T("מקליט", "Recording") : ""),
-        };
-        string key = c.Call + c.Muted + c.OnPc + auto + Mini; if (key == _key) return; _key = key;
-        _btns.SuspendLayout(); foreach (Control x in _btns.Controls.Cast<Control>().ToList()) x.Dispose(); _btns.Controls.Clear();
-        void B(string he, string en, Action f, Color? fore = null) { var b = Btn(Lang.T(he, en)); if (fore != null) b.ForeColor = fore.Value; b.Click += (_, _) => f(); _btns.Controls.Add(b); }
-        if (auto) B("לקחת את השיחה", "Take the call", PhoneAuto.Take);
-        else if (c.Call == "Incoming") { B("מענה במחשב", "Answer here", () => { PhoneLine.Own(); Do("answer"); }); B("דחייה", "Decline", () => Do("end"), Color.Firebrick); }
-        else
-        {
-            B("ניתוק", "Hang up", () => Do("end"), Color.Firebrick);
-            if (c.Call is "Talking" or "Held")
-            {
-                B(c.Call == "Held" ? "חזרה לשיחה" : "המתנה", c.Call == "Held" ? "Resume" : "Hold", () => Do(c.Call == "Held" ? "resume held" : "park"));
-                B(c.Muted ? "ביטול ההשתקה" : "השתקה", c.Muted ? "Unmute" : "Mute", () => Do(c.Muted ? "unmute" : "mute"));
-                B(c.OnPc ? "קול לטלפון" : "קול למחשב", c.OnPc ? "Sound to phone" : "Sound here", () => Do(c.OnPc ? "tophone" : "topc"));
-            }
-        }
-        B("לאברך", "Avrech", AppsApi.OpenAvrech);
-        B("לאחת שאלתי", "Achat Sha'alti", () => { try { HomeFiles.Open(); } catch (Exception ex) { Config.Log("home open: " + ex.Message); } });
-        _btns.ResumeLayout();
-    }
-
-    private static void Do(string cmd) => SafeTask.Run(async () =>
-    {
-        string r = await PhoneLine.Ask(cmd, cmd.Split(' ')[0], 15);
-        if (r != "Succeeded") Tray.Notify(Program.AppName, Lang.T("הטלפון לא ביצע את הפעולה", "The phone did not do that"));
-    }, "call-form");
 }

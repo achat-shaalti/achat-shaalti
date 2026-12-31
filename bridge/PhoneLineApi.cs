@@ -64,7 +64,7 @@ public static class PhoneLineApi
     {
         var c = PhoneLine.State();
         string m = MissingNow();
-        return new { ready = m.Length == 0, missing = m, connected = c.Connected, phone = c.Name, call = c.Call, number = c.Number, direction = c.Direction, seconds = c.Seconds, muted = c.Muted, onPc = c.OnPc, own = PhoneLine.IsOwn, released = Released, auto = PhoneAuto.Handling };
+        return new { ready = m.Length == 0, missing = m, connected = c.Connected, phone = c.Name, call = c.Call, number = c.Number, direction = c.Direction, seconds = c.Seconds, muted = c.Muted, onPc = c.OnPc, own = PhoneLine.IsOwn, released = Released, auto = PhoneAuto.Handling, hold = HoldSound.Kind };
     }
 
     private static void OpenSettings(string page)

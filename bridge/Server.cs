@@ -78,7 +78,7 @@ public static class Server
         LocationApi.Register(); // מיקום מ-Windows ו-/feedback (כיוון תפילה 2.6)
         MailApi.Register();     // ענף mail-plugin: דואר (IMAP, קריאה בלבד)
         LocationAddress.Register(); // #105: כתובת לפי מיקום (MapLocationFinder, ניסיון בלבד)
-        ChavrutaApi.Register(); PhoneBookApi.Register(); PhoneLineApi.Register(); PhoneAuto.Register(); PhoneWatch.Register(); PhoneManage.Register(); AppsApi.Register(); StudyWake.Register(); // חיוג, אנשי קשר, הקלטה והערה משינה ל"אברך"
+        ChavrutaApi.Register(); PhoneBookApi.Register(); PhoneLineApi.Register(); PhoneAuto.Register(); PhoneWatch.Register(); HoldSound.Register(); PhoneInbox.Register(); PhoneManage.Register(); AppsApi.Register(); StudyWake.Register(); // חיוג, אנשי קשר, הקלטה והערה משינה ל"אברך"
         HomeApi.Register();     // חלון "אחת שאלתי": אתרים ותוספים, גם בלי אוצריא
         StudyApi.Register();    // #467: צלצול ונעילה לפי בקשת תוסף שהמנהל אישר
         AvrechApi.Register();   // מסכים של אוצריא, זמני תפילות, שקט בטלפון וכפתור בוורד ל"אברך" 0.22.0

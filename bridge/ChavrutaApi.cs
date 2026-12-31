@@ -110,6 +110,9 @@ public static class ChavrutaApi
         "phone" => ("את שיחת הטלפון", "the phone call"), "chav" => ("את הלימוד בחברותא", "the study session"), "lesson" => ("את השיעור", "the lesson"), _ => ("", ""),
     };
 
+    /// <summary>הקלטת השיחה מתוך החלונית שמעל התוכנות. אותו אישור ואותה הודעה כמו מ"אברך"</summary>
+    internal static async Task RecordCall(string who) { NotLocked(); await StartAsync(JsonSerializer.SerializeToElement(new { name = "שיחה - " + who, kind = "phone", call = true, system = true })); }
+
     private static async Task<object> StartAsync(JsonElement b)
     {
         string kind = b.Str("kind", "") ?? "";

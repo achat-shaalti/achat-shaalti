@@ -420,3 +420,21 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 
 * `/health` מחזיר גם `boot` ו־`started`. `/phone/line/status` גם `released` ו־`auto`. `/phone/devices` גם `btId` ו־`line`. `/rec/status` גם `last`.
 * תקלות של מענה אוטומטי: `stuck, channel, mic, unmute, play, silent`.
+
+## נוסף ב־1.0.22, ל״אברך״ 0.26.0
+
+| נתיב | גוף | תשובה |
+|---|---|---|
+| `/phone/hold/status` | | `{on, kind, text, recorded, voice, file}`. `on`: מה נשמע עכשיו (`music / learn / file`), או ריק |
+| `/phone/hold/start` | `{kind?}` | המתנה עם קול. באמצע המתנה: מחליף את מה שנשמע. שגיאות: `no_call, busy, no_voice, no_file, hold_mic, hold_stuck, hold_channel, hold_play, hold_ended` |
+| `/phone/hold/stop` | | חזרה לשיחה: המיקרופונים, ההשתקה והקול חוזרים למצבם |
+| `/phone/hold/set` | `{kind?, text?}` | ברירת המחדל של כפתור ההמתנה. `kind: off` = ההמתנה של הרשת (`/phone/line/hold`) |
+| `/phone/hold/file` | | המשתמש בוחר קובץ שמע בחלון של המחשב. עד עשר דקות |
+| `/phone/hold/test` | `{kind?}` | השמעה ברמקול, עד 12 שניות |
+| `/phone/auto/now` | `{id?}` | המענה האוטומטי עונה עכשיו לשיחה שמצלצלת, גם כשהוא כבוי |
+| `/phone/inbox` | | `{items:[{id, type, number, name, text, time, file, sec, at}]}`. סוגים: `note, later, rec` |
+| `/phone/inbox/done` | `{ids}` | מוחק את מה שנאסף |
+| `/phone/watch/names` | `{list:[[שם, מספר, הקשר?, הערה?]]}` | |
+
+* הקלטת ההודעה של ההמתנה בקול המשתמש: `/phone/auto/greet` עם `id: "hold"`.
+* `/phone/line/status` מחזיר גם `hold`. `quiet` ב־`/phone/watch/set` נשלח תמיד, כי לפיו נקבע מתי נגמר הסדר.
