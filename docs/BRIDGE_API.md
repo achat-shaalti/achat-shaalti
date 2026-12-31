@@ -420,3 +420,29 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 
 * `/health` מחזיר גם `boot` ו־`started`. `/phone/line/status` גם `released` ו־`auto`. `/phone/devices` גם `btId` ו־`line`. `/rec/status` גם `last`.
 * תקלות של מענה אוטומטי: `stuck, channel, mic, unmute, play, silent`.
+
+## נוסף ב־1.0.22, ל״אברך״ 0.26.0 ו־0.27.0
+
+| נתיב | גוף | תשובה |
+|---|---|---|
+| `/phone/hold/status` | | `{on, kind, text, recorded, voice, file}`. `on`: מה נשמע עכשיו (`music / learn / file`), או ריק |
+| `/phone/hold/start` | `{kind?}` | המתנה עם קול. באמצע המתנה: מחליף את מה שנשמע. שגיאות: `no_call, busy, no_voice, no_file, hold_mic, hold_stuck, hold_channel, hold_play, hold_ended` |
+| `/phone/hold/stop` | | חזרה לשיחה: המיקרופונים, ההשתקה והקול חוזרים למצבם |
+| `/phone/hold/set` | `{kind?, text?}` | ברירת המחדל של כפתור ההמתנה. `kind: off` = ההמתנה של הרשת (`/phone/line/hold`) |
+| `/phone/hold/file` | | המשתמש בוחר קובץ שמע בחלון של המחשב. עד עשר דקות |
+| `/phone/hold/test` | `{kind?}` | השמעה ברמקול, עד 12 שניות |
+| `/phone/auto/now` | `{id?}` | המענה האוטומטי עונה עכשיו לשיחה שמצלצלת, גם כשהוא כבוי |
+| `/phone/inbox` | | `{items:[{id, type, number, name, text, time, file, sec, at}]}`. סוגים: `note, later, rec` |
+| `/phone/inbox/done` | `{ids}` | מוחק את מה שנאסף |
+| `/phone/watch/names` | `{list:[[שם, מספר, הקשר?, הערה?]]}` | |
+| `/web/download` | `{id, inline?}` | `{running, name, size, data}`. מוריד מרשימה סגורה לתיקיית ההורדות, בלי לפתוח. אחרי 90 שניות ממשיך ברקע ומודיע. `inline`: גם התוכן ב־base64, עד 12MB |
+| `/web/download` | `{id: "store:<מזהה>", name?}` | תוסף מהחנות של אוצריא. גם `avrech-gh:<תגית>/<קובץ>` לשחרורים של אברך |
+| `/ask/set` | `{on, every, windows, list:[{id, t}]}` | שאלות חיזוק. `every` בדקות, 5 עד 720. `windows` כמו ב־`/phone/watch/set` |
+| `/ask/answers` | | `{answers:[{id, q, v, time}]}`. `v`: ‏4 כן, 3 קרוב, 2 ממוצע, 1 פחות, 0 לא |
+| `/ask/done` | `{ids}` | מוחק תשובות שנאספו |
+| `/ask/test` | `{t}` | מציג שאלה לניסיון, בלי לשמור |
+| `/rec/open` | `{file}` | פותח הקלטה בנגן של Windows |
+| `/rec/start` | גם `mic:false` | רק מה שנשמע במחשב |
+
+* הקלטת ההודעה של ההמתנה בקול המשתמש: `/phone/auto/greet` עם `id: "hold"`.
+* `/phone/line/status` מחזיר גם `hold`. `quiet` ב־`/phone/watch/set` נשלח תמיד, כי לפיו נקבע מתי נגמר הסדר.
