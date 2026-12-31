@@ -13,7 +13,7 @@ namespace OtzariaBridge;
 /// </summary>
 public static class PhoneLineApi
 {
-    private const string KAllowed = "phoneline.allowed", KPhone = "phoneline.id", Alias = "OtzariaPhoneLine.exe", Package = "OtzariaBridge.PhoneLine";
+    private const string KAllowed = "phoneline.allowed", KPhone = "phoneline.id", KReleased = "phoneline.released", Alias = "OtzariaPhoneLine.exe", Package = "OtzariaBridge.PhoneLine";
     private static readonly string[] Files = { "HfpBridge.exe", "AppxManifest.xml", "logo.png" };
     private static readonly SemaphoreSlim One = new(1, 1);
     private static DateTime _nextDialogAt = DateTime.MinValue;
@@ -24,7 +24,7 @@ public static class PhoneLineApi
         Server.Route("/phone/line/setup", Setup);
         Server.Route("/phone/line/settings", b => { NotLocked(); OpenSettings(b.Str("page")); return new { opened = true }; });
         Server.Route("/phone/line/remove", async _ => { NotLocked(); PhoneLine.Kill(); await PowerShell("Get-AppxPackage " + Package + " | Remove-AppxPackage"); Config.Set(KAllowed, false); Config.Save(); return Status(); });
-        Server.Route("/phone/line/connect", async b => { NotLocked(); await Connect(b.Str("id")); return Status(); });
+        Server.Route("/phone/line/connect", async b => { NotLocked(); if (b.Bool("auto") && Released) return Status(); await Connect(b.Str("id")); return Status(); });
         Server.Route("/phone/line/dial", Dial);
         Server.Route("/phone/line/answer", b => { if (b.Bool("pc", true)) PhoneLine.Own(); return Command("answer"); });
         Server.Route("/phone/line/hold", b => Command(b.Bool("on", true) ? "park" : "resume held"));
@@ -57,14 +57,14 @@ public static class PhoneLineApi
     public static string Missing(int build, int ubr, bool dev, bool installed) =>
         build < 20348 ? "windows" : build is 26100 or 26200 or 26300 && ubr is >= 10248 and < 10253 ? "windows_bug" : installed ? "" : !dev ? "devmode" : "setup";
 
-    private static string MissingNow() => Missing(Environment.OSVersion.Version.Build, Lm(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "UBR"),
+    internal static string MissingNow() => Missing(Environment.OSVersion.Version.Build, Lm(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion", "UBR"),
         Lm(@"SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock", "AllowDevelopmentWithoutDevLicense") == 1, Installed());
 
     private static object Status()
     {
         var c = PhoneLine.State();
         string m = MissingNow();
-        return new { ready = m.Length == 0, missing = m, connected = c.Connected, phone = c.Name, call = c.Call, number = c.Number, direction = c.Direction, seconds = c.Seconds, muted = c.Muted, onPc = c.OnPc, own = PhoneLine.IsOwn };
+        return new { ready = m.Length == 0, missing = m, connected = c.Connected, phone = c.Name, call = c.Call, number = c.Number, direction = c.Direction, seconds = c.Seconds, muted = c.Muted, onPc = c.OnPc, own = PhoneLine.IsOwn, released = Released, auto = PhoneAuto.Handling };
     }
 
     private static void OpenSettings(string page)
@@ -126,10 +126,40 @@ public static class PhoneLineApi
     }
 
     /// <summary>חיבור לטלפון השמור, למענה האוטומטי. בלי חלונות: רק אם השיחות כבר אושרו והרכיב מוכן</summary>
-    internal static async Task AutoConnect() { if (Config.Get(KAllowed, false) && MissingNow().Length == 0 && Config.Get(KPhone, "").Length > 0) await Connect(null); }
-
-    private static async Task Connect(string id)
+    /// <remarks>ניסיון שקט אחד, לכל היותר כל שלוש דקות, גם כשכמה רכיבים מבקשים</remarks>
+    internal static async Task AutoConnect()
     {
+        if (Released || DateTime.UtcNow < _nextAuto || Kiosk.IsActive || !Config.Get(KAllowed, false) || MissingNow().Length > 0 || Config.Get(KPhone, "").Length == 0) return;
+        _nextAuto = DateTime.UtcNow.AddMinutes(3);
+        try { await Connect(null, true); } catch (BridgeException) { }
+    }
+    private static DateTime _nextAuto = DateTime.MinValue;
+
+    /// <summary>המשתמש שחרר את הטלפון לתוכנה אחרת. לא מתחברים מעצמנו עד שהוא מתחבר או מחייג מכאן</summary>
+    internal static bool Released => Config.Get(KReleased, false);
+
+    /// <summary>
+    /// שחרור הטלפון. WHY: רכיב השיחות נרשם ב-Windows כדיבורית של הטלפון, והרישום נשאר גם אחרי סגירתו. תוכנה אחרת שמבקשת
+    /// להיות הדיבורית (למשל "הטלפון במחשב") אינה מקבלת אותו. הפקודה forget מבטלת את הרישום עצמו, לא רק את החיבור.
+    /// </summary>
+    internal static async Task Release()
+    {
+        if (PhoneLine.State().Call.Length > 0) throw new BridgeException("in_call", "מתנהלת שיחה. מסיימים אותה ומשחררים", 409);
+        Config.Set(KReleased, true); Config.Save();
+        string id = Config.Get(KPhone, "");
+        if (id.Length == 0 || !Installed()) return; // הרכיב לא מותקן, או שמעולם לא התחבר: אין מה לשחרר
+        string r;
+        try { PhoneLine.Ensure(AliasPath); r = await PhoneLine.Ask("forget " + id, "forget", 40); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException) { r = ex.GetType().Name; }
+        PhoneLine.Kill();
+        if (r == "Succeeded") return;
+        Diag.Add("line", "forget " + r); Config.Log("phone-line forget: " + r);
+        throw new BridgeException("release_failed", "Windows לא ביטל את הרישום של הטלפון. סוגרים את ״אחת שאלתי״ מהמגש ומנסים בתוכנה השנייה", 409);
+    }
+
+    private static async Task Connect(string id, bool quiet = false)
+    {
+        if (!quiet && Released) { Config.Set(KReleased, false); Config.Save(); }
         string m = MissingNow();
         if (m.Length > 0) throw Need(m);
         await Allow();
@@ -143,10 +173,10 @@ public static class PhoneLineApi
             string saved = Config.Get(KPhone, "");
             var pick = !string.IsNullOrEmpty(id) ? found.FirstOrDefault(d => d.Id.Contains(id, StringComparison.OrdinalIgnoreCase)) : found.FirstOrDefault(d => d.Id == saved) ?? (found.Count == 1 ? found[0] : null);
             if (pick == null) throw new BridgeException("choose_phone", "יש כמה טלפונים מצומדים. בוחרים באיזה להשתמש", 409);
-            string why = await PhoneLine.Connect(pick.Id, pick.Name);
+            string why = await PhoneLine.Connect(pick.Id, pick.Name, quiet);
             if (why.Length > 0)
             {
-                Config.Log("phone-line connect: " + why);
+                Config.Log("phone-line connect: " + why); if (!quiet) Diag.Add("line", "connect " + why);
                 throw why switch
                 {
                     "WindowsBug" => Need("windows_bug"),
@@ -178,7 +208,7 @@ public static class PhoneLineApi
         if (PhoneLine.State().Call.Length == 0) throw new BridgeException("no_call", "אין עכשיו שיחה", 409);
         string word = cmd.Split(' ')[0];
         string r = await PhoneLine.Ask(cmd, word);
-        if (r != "Succeeded") { Config.Log("phone-line " + word + ": " + r); throw new BridgeException("refused", "הטלפון לא ביצע את הפעולה", 409); }
+        if (r != "Succeeded") { Config.Log("phone-line " + word + ": " + r); Diag.Add("line", word + " " + r); throw new BridgeException("refused", "הטלפון לא ביצע את הפעולה", 409); }
         return Status();
     }
 
@@ -283,6 +313,8 @@ public static class PhoneLine
                     if (KeepOnPhone(_call, _own, _stayed, Config.Get(KStay, true))) { _stayed = _call == "Talking"; try { _p?.StandardInput.WriteLine("tophone"); _p?.StandardInput.Flush(); } catch (Exception ex) when (ex is IOException or InvalidOperationException) { } }
                     if (_call == "Talking" && _talkAt == DateTime.MinValue) _talkAt = DateTime.UtcNow;
                     break;
+                case "soundstuck": Diag.Add("sound", "stuck " + S("tries")); break;
+                case "soundcheck": if (S("result") != "Heard") Diag.Add("sound", S("result") + " channel=" + S("phone_channel")); break;
                 case "result": Done(S("cmd") == "reject" ? "end" : S("cmd"), S("status")); break;
                 case "error": Done(S("cmd").StartsWith("connect") ? "connect" : S("cmd"), "Error " + S("code")); break;
             }
@@ -308,9 +340,9 @@ public static class PhoneLine
 
     public static async Task<List<Device>> List() { lock (Gate) Found.Clear(); await Ask("list", "list"); lock (Gate) return Found.ToList(); }
 
-    public static async Task<string> Connect(string id, string name)
+    public static async Task<string> Connect(string id, string name, bool quiet = false)
     {
-        string r = await Ask("connect " + id, "connect", 150);
+        string r = await Ask((quiet ? "connect1 " : "connect ") + id, "connect", 150);
         lock (Gate) if (r.Length == 0) _name = name;
         return r;
     }

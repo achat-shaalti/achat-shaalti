@@ -80,6 +80,7 @@ public static class Program
                 Console.WriteLine(ok ? Lang.T("הנעילה בוטלה.", "Lock mode turned off.") : Lang.T("קוד שחזור שגוי.", "Wrong recovery code."));
                 return ok ? 0 : 2;
             }
+            if (Has("--uninstall-ui")) return AppEntry.UninstallUi();
             if (Has("--uninstall"))
             {
                 AttachConsole(-1);
@@ -127,11 +128,14 @@ public static class Program
             GhRelay.Init(); GhFeedback.Register();
             Watermark.Init();
             Reports.Init();
+            Diag.Start();
+            CallAudio.RestoreMics(); // מיקרופון שהושתק במענה אוטומטי ולא הוחזר
             Port = Server.Start();
+            if (Port != Server.FirstPort) Diag.Add("port", Port.ToString());
             Kiosk.RestoreOnStartup();
             StudyApi.Start(); // #467
             StudyWake.Start();
-            PhoneAuto.Start();
+            PhoneAuto.Start(); PhoneWatch.Start(); SafeTask.Run(AppEntry.Ensure);
             HardLock.StartSync();
             Kiosk.StartScheduler();
             UpdateRollback.StartHealthReporter(); // X3 (נקודת חיבור): סימן תקינות אחרי עדכון
@@ -144,6 +148,7 @@ public static class Program
             // (בעיה #53/וורד: "קובץ ← פתיחה ← עיון" בתוכנה חיצונית מאושרת עוקף את הסייר הפנימי). ר' DialogGuard.cs
             DialogGuard.Start();
             Tray.Run();
+            Diag.Add("stop", "");
             Server.Stop();
             return 0;
         }

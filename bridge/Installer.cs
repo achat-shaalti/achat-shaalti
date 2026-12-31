@@ -452,6 +452,7 @@ public static class Installer
         StopOtherInstances(keepService: true);
         using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true)) k?.DeleteValue(RunValue, false);
         PdfAssoc.Remove(); // "פתח באמצעות"
+        AppEntry.Remove();
         try { if (File.Exists(ShortcutPath)) File.Delete(ShortcutPath); } catch { }
         try { if (File.Exists(HomeShortcut)) File.Delete(HomeShortcut); } catch { }
         HomeFiles.Stop();

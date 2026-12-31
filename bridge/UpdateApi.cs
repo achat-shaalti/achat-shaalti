@@ -563,6 +563,7 @@ public static class UpdateApi
             UpdateRollback.Prepare(UpdateRollback.DefaultRoot, Installer.InstalledExe, hash, ver.ToString(3), Program.Version, DateTime.UtcNow);
 
             // המתקין החדש סוגר את הגשר הזה, מעתיק את עצמו ומפעיל מחדש
+            Diag.Add("update", "");
             Process.Start(new ProcessStartInfo(exe, "--install --quiet") { UseShellExecute = false, WorkingDirectory = dir });
         }
         return new { started = true, version = ver.ToString(3), sha256 = hash };

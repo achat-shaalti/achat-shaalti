@@ -1,5 +1,5 @@
 // רכיב השיחות של אחת שאלתי. מבוסס על "דיבורית" מאת @YAHBDK, https://gitlab.com/YAHBDK/diburit (Apache 2.0, ר' LICENSE ו-NOTICE).
-// השינויים כאן: זהות חבילה וכינוי משלו (AppxManifest.xml), וקובץ בנייה. קוד השיחות לא שונה.
+// השינויים כאן: זהות חבילה וכינוי משלו (AppxManifest.xml), קובץ בנייה, ופקודה אחת שנוספה: forget (שחרור הטלפון לתוכנה אחרת).
 // HfpBridge - מפעיל את תפקיד הדיבורית (HFP Hands-Free) המובנה של Windows.
 // Windows עצמו מעביר את הקול (SCO) לרמקול ולמיקרופון של המחשב.
 // פרוטוקול: פקודות בשורות טקסט ב-stdin, אירועי JSON בשורות ב-stdout.
@@ -157,6 +157,20 @@ static class HfpBridge
                     Emit("calls", "mac", arg, "data", Convert.ToBase64String(o.ReadCalls()));
             }); break;
             case "disconnect": Release(true); Emit("disconnected"); break;
+            // נוסף ב"אחת שאלתי": ביטול הרישום כדיבורית גם כשהטלפון רחוק או לא מחובר, כדי שתוכנה אחרת תוכל להירשם
+            case "forget":
+            {
+                Release(true);
+                string left = "none";
+                var d = PhoneLineTransportDevice.FromId(arg);
+                if (d != null)
+                {
+                    try { await d.RequestAccessAsync().ToTask(15); if (d.IsRegistered()) d.UnregisterApp(); left = d.IsRegistered().ToString(); }
+                    catch (Exception ex) { left = "0x" + ex.HResult.ToString("X8"); }
+                }
+                Emit("result", "cmd", "forget", "status", left == "False" || left == "none" ? "Succeeded" : left);
+                break;
+            }
             case "dial": await Dial(arg); break;
             case "dialmore": await DialMore(arg); break;
             case "answer":

@@ -8,4 +8,4 @@ https://gitlab.com/YAHBDK/diburit
 Anyone who distributes this program, its source code or a work based on it
 must keep this credit to @YAHBDK (Apache License 2.0, section 4).
 
-Changes in this copy: own package identity and execution alias (AppxManifest.xml), own build file. The call code is unchanged.
+Changes in this copy: own package identity and execution alias (AppxManifest.xml), own build file, and one added command, "forget" (releases the phone for another program). The rest of the call code is unchanged.

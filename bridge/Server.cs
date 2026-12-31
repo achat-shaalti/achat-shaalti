@@ -78,10 +78,12 @@ public static class Server
         LocationApi.Register(); // מיקום מ-Windows ו-/feedback (כיוון תפילה 2.6)
         MailApi.Register();     // ענף mail-plugin: דואר (IMAP, קריאה בלבד)
         LocationAddress.Register(); // #105: כתובת לפי מיקום (MapLocationFinder, ניסיון בלבד)
-        ChavrutaApi.Register(); PhoneBookApi.Register(); PhoneLineApi.Register(); PhoneAuto.Register(); AppsApi.Register(); StudyWake.Register(); // חיוג, אנשי קשר, הקלטה והערה משינה ל"אברך"
+        ChavrutaApi.Register(); PhoneBookApi.Register(); PhoneLineApi.Register(); PhoneAuto.Register(); PhoneWatch.Register(); PhoneManage.Register(); AppsApi.Register(); StudyWake.Register(); // חיוג, אנשי קשר, הקלטה והערה משינה ל"אברך"
         HomeApi.Register();     // חלון "אחת שאלתי": אתרים ותוספים, גם בלי אוצריא
         StudyApi.Register();    // #467: צלצול ונעילה לפי בקשת תוסף שהמנהל אישר
         AvrechApi.Register();   // מסכים של אוצריא, זמני תפילות, שקט בטלפון וכפתור בוורד ל"אברך" 0.22.0
+        WebAsset.Register();    // קישור ישיר לקובץ התקנה
+        Diag.Register();        // יומן אירועים לאבחון ניתוקים
         WebApi.Register();      // המכלול / ויקיפדיה ותמונות עבור התוספים (docs/BRIDGE_API.md)
 
         int port = FindPort();
@@ -165,6 +167,7 @@ public static class Server
                     kioskActive = Kiosk.IsActive,
                     idleMs = Kiosk.IdleMs(), // זמן מאז הקלט האחרון במחשב (שומר המסך: לא לקפוץ באמצע כתיבה/גלילה, #412)
                     platform = "windows",
+                    boot = Diag.Boot, started = Diag.Started.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"), // עלייה מחדש מזוהה כשהמזהה משתנה
                     auth = "token",
                     paired = Pairing.IsValid(req.Headers[Pairing.TokenHeader].ToString()),
                     proofs = Pairing.Proofs(req.Headers["X-Otzaria-Challenge"].ToString()), // אתגר-תגובה נגד גשר מזויף (ר' Pairing.Proofs)
@@ -209,7 +212,7 @@ public static class Server
             if (section != null) Kiosk.EnsureSectionAllowed(section);
 
             var sw = System.Diagnostics.Stopwatch.StartNew();
-            object data = await handler(body);
+            object data; using (Diag.Track(path)) data = await handler(body);
             if (sw.ElapsedMilliseconds > 1500) Config.Log("slow " + path + " " + sw.ElapsedMilliseconds + "ms"); /* משוב 3.9: לאתר מה מאט את טאב הנעילה */
             await WriteOk(ctx, data);
         }
@@ -217,7 +220,7 @@ public static class Server
         {
             if (ctx.Response.HasStarted) return;
             var (code, status, message) = Map(ex);
-            if (code == "internal") { Config.Log(req.Path + ": " + ex); Outbox.Add("api-error", req.Path + "\n" + ex); }
+            if (code == "internal") { Diag.Add("error", req.Path + " " + ex.GetType().Name); Config.Log(req.Path + ": " + ex); Outbox.Add("api-error", req.Path + "\n" + ex); }
             ctx.Response.StatusCode = status;
             ctx.Response.ContentType = "application/json; charset=utf-8";
             await ctx.Response.WriteAsync(JsonSerializer.Serialize(

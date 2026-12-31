@@ -147,11 +147,20 @@ public static class AvrechApi
     private static async Task<object> Profile(JsonElement b)
     {
         string mode = b.Req("mode"), id = b.Str("id", ""); var at = AtFor(mode) ?? throw BridgeException.BadRequest("מצב לא מוכר");
-        if (Adb() is string adb && await ByAdb(adb, mode)) return new { done = true, by = "adb" };
+        if (await By(mode, id, at) is string by) return new { done = true, by };
+        throw new BridgeException("not_supported", "הטלפון הזה אינו מאפשר למחשב להעביר אותו לשקט", 409);
+    }
+
+    /// <summary>לפי הלו"ז, גם כשאוצריא סגורה (PhoneWatch)</summary>
+    internal static async Task<bool> TryProfile(string mode, string id) => AtFor(mode) is { } at && await By(mode, id ?? "", at) != null;
+
+    private static async Task<string> By(string mode, string id, string[] at)
+    {
+        if (Adb() is string adb && await ByAdb(adb, mode)) return "adb";
         if (id.Length == 12 && ulong.TryParse(id, NumberStyles.HexNumber, null, out ulong addr))
             foreach (var g in new[] { Dun, Spp })
-                if (await Task.Run(() => ByAt(addr, g, at))) return new { done = true, by = "bluetooth" };
-        throw new BridgeException("not_supported", "הטלפון הזה אינו מאפשר למחשב להעביר אותו לשקט", 409);
+                if (await Task.Run(() => ByAt(addr, g, at))) return "bluetooth";
+        return null;
     }
 
     private static bool ByAt(ulong addr, Guid service, string[] cmds)

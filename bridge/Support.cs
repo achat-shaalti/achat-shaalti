@@ -15,7 +15,7 @@ internal static class Outbox
 
     public static void Init()
     {
-        AppDomain.CurrentDomain.UnhandledException += (_, e) => Add("crash", e.ExceptionObject?.ToString());
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => { Diag.Add("crash", e.ExceptionObject?.GetType().Name); Add("crash", e.ExceptionObject?.ToString()); };
         Application.ThreadException += (_, e) => Add("ui-error", e.Exception?.ToString());
         TaskScheduler.UnobservedTaskException += (_, e) => { Add("task-error", e.Exception?.ToString()); e.SetObserved(); };
         Server.Route("/diag/pending", _ => Pending());

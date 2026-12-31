@@ -24,17 +24,18 @@ public static class ChavrutaApi
         Server.Route("/phone/call", Call);
         Server.Route("/phone/apps", _ => new { apps = DialApps.List().Select(a => new { id = a.Id, name = a.Name }) });
         Server.Route("/rec/start", StartAsync);
-        Server.Route("/rec/stop", _ => Recorder.Stop());
+        Server.Route("/rec/stop", _ => RecWatch.Stop(""));
+        Server.Route("/rec/ks", b => { RecWatch.Ks(b.Bool("on", true)); return new { ok = true }; });
         Server.Route("/rec/share", b => new { url = "http://127.0.0.1:" + Program.Port + "/rec/file/" + RecShare.Open(b.Req("file")) });
         // חלק מהקלטה שנמשכת, או סופה של הקלטה שנגמרה (file)
         Server.Route("/rec/part", b =>
         {
-            string cur = Recorder.Current, f = b.Str("file");
+            RecWatch.Touch(); string cur = Recorder.Current, f = b.Str("file");
             if (string.IsNullOrEmpty(f)) f = cur; else if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(f)), Path.GetFullPath(Folder), StringComparison.OrdinalIgnoreCase)) throw BridgeException.Forbidden("אפשר למסור רק הקלטה מתיקיית ההקלטות");
             if (string.IsNullOrEmpty(f) || !File.Exists(f)) throw new BridgeException("no_rec", "אין עכשיו הקלטה", 409);
             return RecParts.Take(f, long.TryParse(b.Str("from"), out long from) ? from : 0, f != cur);
         });
-        Server.Route("/rec/status", _ => Recorder.Status());
+        Server.Route("/rec/status", _ => { RecWatch.Touch(); return Recorder.Status(); });
         Server.Route("/rec/folder", _ => { NotLocked(); Directory.CreateDirectory(Folder); Process.Start(new ProcessStartInfo("explorer.exe", "\"" + Folder + "\"") { UseShellExecute = true })?.Dispose(); return new { path = Folder }; });
     }
 
@@ -96,8 +97,22 @@ public static class ChavrutaApi
 
     // ---------- הקלטה ----------
 
+    /// <summary>באיזה עמוד של "אברך" נמצאת ההקלטה: טלפון תורני, חברותא או שיעורים. גרסה ישנה של התוסף לא שולחת, ואז בלי שם עמוד</summary>
+    public static (string He, string En) PageOf(string kind) => kind switch
+    {
+        "phone" => ("בעמוד ״טלפון תורני״ של ״אברך״", "from the phone page in Avrech"),
+        "chav" => ("בעמוד ״חברותא״ של ״אברך״", "from the study-partner page in Avrech"),
+        "lesson" => ("בעמוד ״שיעורים״ של ״אברך״", "from the lessons page in Avrech"),
+        _ => ("ב״אברך״", "in Avrech"),
+    };
+    private static (string He, string En) What(string kind) => kind switch
+    {
+        "phone" => ("את שיחת הטלפון", "the phone call"), "chav" => ("את הלימוד בחברותא", "the study session"), "lesson" => ("את השיעור", "the lesson"), _ => ("", ""),
+    };
+
     private static async Task<object> StartAsync(JsonElement b)
     {
+        string kind = b.Str("kind", "") ?? "";
         string name = new string((b.Str("name") ?? "חברותא").Where(c => !char.IsControl(c) && !Path.GetInvalidFileNameChars().Contains(c)).ToArray()).Trim(' ', '.');
         if (name.Length == 0) name = "חברותא";
         if (name.Length > 60) name = name[..60].Trim();
@@ -110,8 +125,8 @@ public static class ChavrutaApi
                 _nextDialogAt = DateTime.UtcNow.AddSeconds(10);
                 bool ok = await PairDialog.AskAsync("אברך", false,
                     Lang.T("הרשאה להקליט", "Permission to record"),
-                    Lang.T("התוסף \"אברך\" מבקש להקליט את הלימוד בחברותא: המיקרופון, ומה שנשמע במחשב (הצד השני של השיחה).\n\nההקלטה נשמרת רק במחשב הזה, בתיקיית המסמכים. בכל הקלטה תוצג הודעה. נא ליידע את החברותא שהשיחה מוקלטת.",
-                           "The \"Avrech\" plugin asks to record study sessions: the microphone and the computer's sound (the other side of the call).\n\nRecordings stay on this computer, in Documents. A notice is shown for every recording. Please tell your study partner that the call is recorded."));
+                    Lang.T("התוסף \"אברך\" מבקש להקליט" + (What(kind).He is { Length: > 0 } w ? " " + w : "") + ": המיקרופון, ומה שנשמע במחשב (הצד השני של השיחה).\n\nההקלטה נשמרת רק במחשב הזה, בתיקיית המסמכים. בכל הקלטה תוצג הודעה. האישור תקף גם להקלטות הבאות: שיחות, חברותא ושיעורים. נא ליידע את מי שמוקלט.",
+                           "The \"Avrech\" plugin asks to record" + (What(kind).En is { Length: > 0 } e ? " " + e : "") + ": the microphone and the computer's sound (the other side of the call).\n\nRecordings stay on this computer, in Documents. A notice is shown for every recording. This also covers later recordings: calls, study sessions and lessons. Please tell whoever is being recorded."));
                 if (!ok) throw BridgeException.Forbidden("הבקשה נדחתה במחשב");
                 Config.Set(KAllowed, true);
                 Config.Save();
@@ -121,7 +136,8 @@ public static class ChavrutaApi
         Directory.CreateDirectory(Folder);
         string file = Path.Combine(Folder, name + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + ".wav");
         var r = Recorder.Start(file, b.Bool("system", true));
-        Tray.Notify(Program.AppName, Lang.T("ההקלטה התחילה. לעצירה: בעמוד החברותא של ״אברך״", "Recording started. Stop it from the study-partner page in Avrech"));
+        RecWatch.Begin(b.Bool("call") || PhoneLine.State().Call.Length > 0);
+        Tray.Notify(Program.AppName, Lang.T("ההקלטה התחילה. לעצירה: " + PageOf(kind).He, "Recording started. Stop it " + PageOf(kind).En));
         return r;
     }
 }
@@ -189,7 +205,7 @@ public static class Recorder
         lock (Gate)
         {
             var s = _cur;
-            return new { recording = s != null, file = s?.File ?? "", seconds = s == null ? 0 : (int)(Interlocked.Read(ref s.Samples) / Rate), system = s?.System ?? false, warning = s?.Warning ?? "", folder = ChavrutaApi.Folder };
+            return new { recording = s != null, file = s?.File ?? "", seconds = s == null ? 0 : (int)(Interlocked.Read(ref s.Samples) / Rate), system = s?.System ?? false, warning = s?.Warning ?? "", folder = ChavrutaApi.Folder, last = RecWatch.Last };
         }
     }
 

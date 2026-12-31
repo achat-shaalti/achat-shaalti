@@ -23,9 +23,13 @@ public static class PhoneBookApi
         Server.Route("/phone/calls", b => Read(b, true));
     }
 
-    private static async Task<List<object>> Devices()
+    public sealed record Phone(string Id, string BtId, string Name, bool Connected);
+    /// <summary>מה קרה בקריאה האחרונה של אנשי הקשר או השיחות: ok, קוד שגיאה, או ריק</summary>
+    internal static string Last { get; private set; } = "";
+    private static async Task<List<object>> Devices() { string line = Config.Get("phoneline.id", ""); return (await Paired()).Select(p => (object)new { id = p.Id, btId = p.BtId, name = p.Name, connected = p.Connected, line = line.Contains(p.Id, StringComparison.OrdinalIgnoreCase) }).ToList(); }
+    internal static async Task<List<Phone>> Paired()
     {
-        var l = new List<object>();
+        var l = new List<Phone>();
         DeviceInformationCollection found;
         try { found = await DeviceInformation.FindAllAsync(BluetoothDevice.GetDeviceSelectorFromPairingState(true)); }
         catch (Exception ex) { Config.Log("phonebook devices: " + ex.GetType().Name); throw new BridgeException("no_bluetooth", "אין במחשב Bluetooth פעיל", 409); }
@@ -35,7 +39,7 @@ public static class PhoneBookApi
             {
                 using var bt = await BluetoothDevice.FromIdAsync(d.Id);
                 if (bt == null || bt.ClassOfDevice.MajorClass != BluetoothMajorClass.Phone) continue;
-                l.Add(new { id = bt.BluetoothAddress.ToString("X12"), name = bt.Name, connected = bt.ConnectionStatus == BluetoothConnectionStatus.Connected });
+                l.Add(new(bt.BluetoothAddress.ToString("X12"), d.Id, bt.Name, bt.ConnectionStatus == BluetoothConnectionStatus.Connected));
             }
             catch (Exception ex) { Config.Log("phonebook device: " + ex.GetType().Name); }
         }
@@ -52,9 +56,9 @@ public static class PhoneBookApi
         {
             await Allow();
             // רק טלפון שכבר מצומד למחשב הזה
-            if (!(await Devices()).Any(d => JsonSerializer.Serialize(d).Contains(id, StringComparison.Ordinal))) throw new BridgeException("not_paired", "הטלפון אינו מצומד למחשב", 409);
+            if (!(await Paired()).Any(d => d.Id == id)) throw new BridgeException("not_paired", "הטלפון אינו מצומד למחשב", 409);
             byte[] raw = await Task.Run(() => { using var o = Obex.Open(addr); return calls ? o.ReadCalls() : o.ReadContacts(); });
-            var cards = VCard.Read(raw);
+            var cards = VCard.Read(raw); Last = "ok";
             if (calls) return new { calls = cards.Where(c => c.Numbers.Count > 0 || c.Name.Length > 0).Take(500).Select(c => new { name = c.Name, number = c.Numbers.FirstOrDefault() ?? "", kind = c.Kind, time = c.Time }).ToList() };
             return new { contacts = cards.Where(c => c.Numbers.Count > 0).Take(20000).Select(c => new { name = c.Name, numbers = c.Numbers }).ToList() };
         }
@@ -62,17 +66,17 @@ public static class PhoneBookApi
         catch (ObexException ex)
         {
             Config.Log("phonebook: " + ex.Message);
-            throw new BridgeException("phone_refused", "הטלפון לא אישר את העברת הנתונים. מאשרים בטלפון, או מפעילים בהגדרות ה־Bluetooth שלו את ״אישור העברת נתונים״ למחשב הזה, ומנסים שוב", 409);
+            Last = "phone_refused"; throw new BridgeException("phone_refused", "הטלפון לא אישר את העברת הנתונים. מאשרים בטלפון, או מפעילים בהגדרות ה־Bluetooth שלו את ״אישור העברת נתונים״ למחשב הזה, ומנסים שוב", 409);
         }
         catch (SocketException ex)
         {
             Config.Log("phonebook: socket " + ex.SocketErrorCode);
-            throw new BridgeException("phone_far", "אין חיבור לטלפון. בודקים שה־Bluetooth פועל בטלפון, ושהוא קרוב למחשב", 409);
+            Last = "phone_far"; throw new BridgeException("phone_far", "אין חיבור לטלפון. בודקים שה־Bluetooth פועל בטלפון, ושהוא קרוב למחשב", 409);
         }
         catch (Exception ex) when (ex is IOException or TimeoutException)
         {
             Config.Log("phonebook: " + ex.GetType().Name);
-            throw new BridgeException("phone_cut", "החיבור לטלפון נקטע באמצע. מנסים שוב", 409);
+            Last = "phone_cut"; throw new BridgeException("phone_cut", "החיבור לטלפון נקטע באמצע. מנסים שוב", 409);
         }
         finally { One.Release(); }
     }
