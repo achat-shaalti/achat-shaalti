@@ -14,7 +14,7 @@ public interface IShareRelay
 }
 
 /// <summary>
-/// שרת הממסר של "חברותא", מאת יהודה זקש ובאישורו (https://github.com/yeuda-zaksh/chavruta, התיקייה relay, רישיון MIT).
+/// שרת הממסר של "חברותא", מאת יהודה זקש (https://github.com/yeuda-zaksh/chavruta, התיקייה relay, רישיון MIT).
 /// עד 8KB להודעה, ומאה הודעות אחרונות בזיכרון בלבד. מכסה משותפת לכל המשתמשים, ולכן פונים אליו במשורה (ר' ShareHub).
 /// </summary>
 public sealed class ZakshRelay : IShareRelay

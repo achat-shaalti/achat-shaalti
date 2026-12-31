@@ -125,10 +125,10 @@ public class ShareTests
     /// <summary>כמו שרת הממסר האמיתי: 8KB להודעה, מאה אחרונות, ומי שלא הקשיב לא מקבל את מה שלפניו</summary>
     private sealed class Relay : IShareRelay
     {
-        private sealed class Room { public long Seq; public readonly List<(long N, string B)> Log = new(); } private readonly Dictionary<string, Room> _r = new(); public int Sent, Polls; public bool Down; public readonly List<string> All = new();
+        private sealed class Room { public long Seq; public readonly List<(long N, string B)> Log = new(); } private readonly Dictionary<string, Room> _r = new(); public int Sent, Polls; public readonly List<string> All = new();
         private Room Of(string r) { if (r.Length != 16) throw new HttpRequestException("404"); lock (_r) return _r.TryGetValue(r, out var x) ? x : _r[r] = new(); }
-        public Task Send(string room, string body, CancellationToken ct) { if (Down || System.Text.Encoding.UTF8.GetByteCount(body) > 8192) throw new HttpRequestException("413"); var r = Of(room); lock (_r) { Sent++; All.Add(body); r.Log.Add((++r.Seq, body)); if (r.Log.Count > 100) r.Log.RemoveAt(0); } return Task.Delay(5, ct); }
-        public async Task<(long, List<string>)> Poll(string room, long since, int wait, CancellationToken ct) { if (Down) throw new HttpRequestException("down"); var r = Of(room); long at; lock (_r) { Polls++; at = since < 0 ? r.Seq : since; } for (int i = 0; ; i++) { lock (_r) { var l = r.Log.Where(x => x.N > at).Select(x => x.B).ToList(); if (l.Count > 0 || i >= wait * 50) return (r.Seq, l); } await Task.Delay(20, ct); } }
+        public Task Send(string room, string body, CancellationToken ct) { if (System.Text.Encoding.UTF8.GetByteCount(body) > 8192) throw new HttpRequestException("413"); var r = Of(room); lock (_r) { Sent++; lock (All) All.Add(body); r.Log.Add((++r.Seq, body)); if (r.Log.Count > 100) r.Log.RemoveAt(0); } return Task.Delay(5, ct); }
+        public async Task<(long, List<string>)> Poll(string room, long since, int wait, CancellationToken ct) { var r = Of(room); long at; lock (_r) { Polls++; at = since < 0 ? r.Seq : since; } for (int i = 0; ; i++) { lock (_r) { var l = r.Log.Where(x => x.N > at).Select(x => x.B).ToList(); if (l.Count > 0 || i >= wait * 50) return (r.Seq, l); } await Task.Delay(20, ct); } }
     }
     private static async Task<(Pc, Pc)> Far(IShareRelay r)
     {
