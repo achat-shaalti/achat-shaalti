@@ -92,6 +92,7 @@ public static class Installer
                 }
                 if (!chosen) continue;
                 RefreshOptional(p.File, f);
+                if (OtzariaPlugins.Current(f)) continue;
                 Process.Start(new ProcessStartInfo("otzaria://plugin/install-local?path=" + Uri.EscapeDataString(Path.GetFullPath(f))) { UseShellExecute = true });
                 Thread.Sleep(6000);
             }
@@ -271,6 +272,9 @@ public static class Installer
     {
         var files = Directory.Exists(PluginsDir) ? Directory.GetFiles(PluginsDir, "*.otzplugin") : Array.Empty<string>();
         Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+        // מה שכבר מותקן באוצריא באותה גרסה או בחדשה ממנה לא נשלח שוב
+        files = files.Where(f => !OtzariaPlugins.Current(f)).ToArray();
+        if (files.Length == 0) { if (!wait) Tray.Notify(Program.AppName, Lang.T("התוספים באוצריא מעודכנים", "The plugins in Otzaria are up to date"), ToolTipIcon.Info); return; }
         var t = new Thread(() =>
         {
             foreach (var f in files)
