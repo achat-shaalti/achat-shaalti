@@ -453,10 +453,12 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 
 | נתיב | גוף | תשובה |
 |---|---|---|
-| `/share/status` | | `{on, running, name, kol, visible, bt, popup, seder, id, friends, groups, near, pair, pairEnd, stamp}`. `stamp` משתנה כשיש הודעה חדשה או שינוי במצבה. `via`: ‏`lan / bt`, או ריק |
-| `/share/set` | `{on?, name?, kol?, visible?, bt?, popup?, seder?}` | `visible` בדקות, 0 עד 60 |
+| `/share/status` | | `{on, running, name, kol, visible, bt, popup, seder, id, friends, groups, near, pair, pairEnd, stamp, net, netState, invite, pics}`. מ־1.0.24: `net` חיבור מרחוק, `netState` ריק / `ok` / `off`, ‏`invite` ‏`{code, left}` או null, ‏`pics` משתנה כשתמונה של חבר משתנה. `stamp` משתנה כשיש הודעה חדשה או שינוי במצבה. `via`: `lan / bt / net`, או ריק |
+| `/share/set` | `{on?, net?, img?, name?, kol?, visible?, bt?, popup?, seder?}` | `visible` בדקות, 0 עד 60. `img`: ‏JPEG ב־base64 עד 24KB, או ריק. נשלח לכל החברים המאושרים |
 | `/share/pair/start` | `{key}` מתוך `near` | הקוד מופיע ב־`status.pair.code` |
 | `/share/pair/answer` | `{ok}` | |
+| `/share/invite` | `{}` / `{code}` / `{end}` | קוד הזמנה לחבר רחוק / התחברות עם קוד / ביטול |
+| `/share/pics` | | `{me, friends: {id: base64}}` |
 | `/share/friend` | `{id, name?, block?, remove?}` | |
 | `/share/group` | `{id?, name, ids}` או `{id, remove}` | |
 | `/share/msgs` | | `{items:[{id, kind, text, re, quote, refs, time, out, with, peer, sent, got, best, read, file}]}` |
