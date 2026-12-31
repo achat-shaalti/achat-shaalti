@@ -49,6 +49,23 @@ public class Bridge1022Tests
         try { File.WriteAllText(Path.Combine(d, "a.exe"), "x"); Assert.Equal("a (2).exe", Path.GetFileName(WebAsset.FreeName(d, "a.exe"))); Assert.Equal("b.exe", Path.GetFileName(WebAsset.FreeName(d, "b.exe"))); } finally { Directory.Delete(d, true); }
     }
 
+    [Fact]
+    public void Direct_downloads_build_the_address_themselves()
+    {
+        Assert.Equal("https://otzaria.org/api/plugins/6b2a1d67e9e3c241d56ad703/download", WebAsset.Direct("store:6b2a1d67e9e3c241d56ad703", "a/b")?.Url);
+        Assert.EndsWith("/kollel-v0.27.0/kollel-0.27.0.otzplugin", WebAsset.Direct("avrech-gh:kollel-v0.27.0/kollel-0.27.0.otzplugin", null)?.Url);
+        foreach (string s in new[] { "store:../../x", "store:6b2a1d67e9e3c241d56ad703/../x", "avrech-gh:kollel-latest/../../evil.exe", "avrech-gh:x/kollel.html", "https://x.y/z", "" }) Assert.Null(WebAsset.Direct(s, "x"));
+    }
+
+    [Fact]
+    public void Questions_come_only_when_due()
+    {
+        var s = AskPopup.Parse(J("{\"on\":true,\"every\":1,\"windows\":[[100,200],[300,200]],\"list\":[{\"id\":\"q1\",\"t\":\"שאלה\"},{\"id\":\"../x\",\"t\":\"a\"},{\"id\":\"q2\",\"t\":\"\"}]}"));
+        Assert.Equal(5, s.Every); Assert.Single(s.Windows); Assert.Single(s.List);
+        s.Last = 120; Assert.False(AskPopup.Due(s, 124)); Assert.True(AskPopup.Due(s, 125)); Assert.False(AskPopup.Due(s, 250));
+        s.On = false; Assert.False(AskPopup.Due(s, 150)); Assert.False(AskPopup.Parse(J("{}")).On);
+    }
+
     /// <summary>מצייר את כל המצבים. כש-POPUP_SHOTS מוגדר, נשמרות תמונות לבדיקת העיצוב</summary>
     [Fact]
     public void Popup_draws_every_state_inside_its_borders()
@@ -60,6 +77,12 @@ public class Bridge1022Tests
             {
                 PhoneLine.Snapshot S(string call, bool pc = true, bool muted = false) => new(true, "Nokia", call, "0501234567", "Incoming", 760, muted, pc);
                 var states = new (string Name, PhoneLine.Snapshot C, string Hold, bool Auto)[] { ("incoming", S("Incoming"), "", false), ("talking", S("Talking"), "", false), ("muted", S("Talking", false, true), "", false), ("hold", S("Talking"), "learn", false), ("held", S("Held"), "", false), ("dialing", S("Dialing"), "", false), ("auto", S("Talking"), "", true) };
+                using (var a = new AskForm("האם מה שאני עושה עכשיו הוא רצון ה׳?", null))
+                {
+                    var bs = a.Controls.OfType<System.Windows.Forms.Button>().ToList(); Assert.Equal(5, bs.Count);
+                    foreach (System.Windows.Forms.Control c in a.Controls) Assert.True(a.ClientRectangle.Contains(c.Bounds), c.Text + " " + c.Bounds + " " + a.ClientSize);
+                    if (!string.IsNullOrEmpty(dir)) { Directory.CreateDirectory(dir); a.Show(); System.Windows.Forms.Application.DoEvents(); using var b = new System.Drawing.Bitmap(a.Width, a.Height); a.DrawToBitmap(b, new System.Drawing.Rectangle(0, 0, a.Width, a.Height)); b.Save(Path.Combine(dir, "ask.png")); }
+                }
                 foreach (var s in states)
                 {
                     using var f = new CallForm(); f.CreateControl(); _ = f.Handle;

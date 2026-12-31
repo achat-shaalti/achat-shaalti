@@ -51,6 +51,21 @@ public static class WebAsset
         finally { System.Runtime.InteropServices.Marshal.FreeCoTaskMem(p); }
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
     }
+    /// <summary>
+    /// תוסף כלשהו מהחנות של אוצריא ("store:" ומזהה), או קובץ של שחרור "אברך" ("avrech-gh:" ותגית/קובץ). הכתובת נבנית כאן, ולא מתקבלת מהתוסף
+    /// </summary>
+    public static (string Url, string Name)? Direct(string id, string name)
+    {
+        var m = Regex.Match(id, @"^store:([0-9a-f]{24})\z");
+        if (m.Success)
+        {
+            string n = new string((name ?? "").Where(c => !char.IsControl(c) && !Path.GetInvalidFileNameChars().Contains(c)).Take(60).ToArray()).Trim(' ', '.');
+            return ("https://otzaria.org/api/plugins/" + m.Groups[1].Value + "/download", (n.Length > 0 ? n : "plugin-" + m.Groups[1].Value[..8]) + ".otzplugin");
+        }
+        m = Regex.Match(id, @"^avrech-gh:(kollel-latest|kollel-v\d{1,3}\.\d{1,4}\.\d{1,4})/(kollel(?:-standalone)?(?:-\d{1,3}\.\d{1,4}\.\d{1,4})?\.(?:otzplugin|html))\z");
+        return m.Success ? ("https://github.com/Hadabadra/Prayer-pointA/releases/download/" + m.Groups[1].Value + "/" + m.Groups[2].Value, m.Groups[2].Value) : null;
+    }
+
     /// <summary>שם שעוד לא תפוס: "קובץ (2).exe"</summary>
     public static string FreeName(string folder, string name)
     {
@@ -66,6 +81,7 @@ public static class WebAsset
         if (Kiosk.IsActive) throw new BridgeException("locked", "המחשב נעול. הפעולה אינה זמינה בזמן נעילה", 423);
         string id = b.Req("id"), url, name;
         if (Fixed.TryGetValue(id, out var x)) (url, name) = x;
+        else if (Direct(id, b.Str("name")) is { } y) (url, name) = y;
         else { var a = JsonSerializer.SerializeToElement(await Get(b)); url = a.Str("url"); name = string.Concat((a.Str("name") ?? "").Split(Path.GetInvalidFileNameChars())); }
         if (!await OneDownload.WaitAsync(0)) throw new BridgeException("busy", "הורדה אחרת עוד לא הסתיימה", 409);
         var job = Task.Run(async () => { try { return await Fetch(url, name); } finally { OneDownload.Release(); } });

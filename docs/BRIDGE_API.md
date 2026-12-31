@@ -436,6 +436,11 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 | `/phone/inbox/done` | `{ids}` | מוחק את מה שנאסף |
 | `/phone/watch/names` | `{list:[[שם, מספר, הקשר?, הערה?]]}` | |
 | `/web/download` | `{id, inline?}` | `{running, name, size, data}`. מוריד מרשימה סגורה לתיקיית ההורדות, בלי לפתוח. אחרי 90 שניות ממשיך ברקע ומודיע. `inline`: גם התוכן ב־base64, עד 12MB |
+| `/web/download` | `{id: "store:<מזהה>", name?}` | תוסף מהחנות של אוצריא. גם `avrech-gh:<תגית>/<קובץ>` לשחרורים של אברך |
+| `/ask/set` | `{on, every, windows, list:[{id, t}]}` | שאלות חיזוק. `every` בדקות, 5 עד 720. `windows` כמו ב־`/phone/watch/set` |
+| `/ask/answers` | | `{answers:[{id, q, v, time}]}`. `v`: ‏4 כן, 3 קרוב, 2 ממוצע, 1 פחות, 0 לא |
+| `/ask/done` | `{ids}` | מוחק תשובות שנאספו |
+| `/ask/test` | `{t}` | מציג שאלה לניסיון, בלי לשמור |
 | `/rec/open` | `{file}` | פותח הקלטה בנגן של Windows |
 | `/rec/start` | גם `mic:false` | רק מה שנשמע במחשב |
 
