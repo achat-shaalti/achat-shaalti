@@ -12,6 +12,7 @@ body.dark-mode{--color-primary:#e0b45a;--color-on-primary:#2b2418;--color-surfac
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--color-surface);color:var(--color-on-surface);font-family:var(--font-ui);font-size:var(--font-size-base);direction:rtl;overflow:hidden}
+html[dir="ltr"] body{direction:ltr}
 .shell{display:flex;flex-direction:column;height:100%}
 .topbar{flex-shrink:0;display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;background:var(--color-surface-container-high)}
 .topbar .logo{width:32px;height:32px}
@@ -136,3 +137,15 @@ input[type=time]{background:var(--color-surface);color:var(--color-on-surface);b
 /* 2.2.0: כפתור הגדרות בשומר המסך */
 #ss #ssGear{display:block;position:absolute;top:0.6em;left:0.6em;background:transparent;border:0;color:inherit;opacity:.35;font-size:1.4em;cursor:pointer}
 #ss #ssGear:hover{opacity:.9}
+
+/* 2.4.0: בממשק האנגלי הטקסטים העבריים נשארים מימין לשמאל */
+html[dir="ltr"] #mB ul:not(.go){direction:rtl}
+html[dir="ltr"] #topQuote,html[dir="ltr"] #ssVerse,html[dir="ltr"] #ssText,html[dir="ltr"] #ssSlog,html[dir="ltr"] #slogan,html[dir="ltr"] #myQuotes,html[dir="ltr"] #fbText{unicode-bidi:plaintext}
+html[dir="ltr"] #topQuote{text-align:left}
+/* 2.4.0: מסך צר — הכפתורים בשורה נפרדת, וכרטיסי הסגנון לא מרחיבים את הדף */
+@media(max-width:760px){
+  .topbar{flex-wrap:wrap;height:auto;padding-block:0.4em;row-gap:0.2em}
+  .topbar .ttl{flex-basis:calc(100% - 4em)}
+  .content{grid-template-columns:minmax(0,1fr)}
+  .styles{grid-template-columns:repeat(auto-fill,minmax(6.4em,1fr))}
+}

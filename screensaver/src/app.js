@@ -1,7 +1,9 @@
 /* שומר מסך לאוצריא – חד בדרא – v1.3.0 */
 (function(){
 'use strict';
-var VERSION='2.3.2';
+var VERSION='2.4.0';
+var SLOGAN_EN='Otzaria — a free, broad and fast Torah library, available anywhere.';
+function T(s){return (window.I18N&&window.I18N.t)?window.I18N.t(s):s}
 var DEFAULTS={enabled:true,keepAwake:true,onlyInBook:true,idleMin:2,runMin:10,style:'brand',v:2,slogan:'אוצריא מאגר תורני חינמי, רחב ומהיר לשימוש בכל מקום.',bg:'light',bgColor:'#f6ede5',showClock:false,showVerse:true,quotesLib:true,quiet:false,quietFrom:'12:00',quietTo:'13:30',myQuotes:'',myOnly:false};
 var STYLES=[['brand','ספר וסלוגן','כמו באתר אוצריא','bk'],['splash','ספר נפתח','מקומות משתנים','bk'],['float','ספר צף','מרחף על המסך','bk'],['bubbles','בועות אוצריא','בועות עם הספר','bk'],['quotes','ציטוטים','עם קישור למקור','"'],['bookq','ספר וציטוטים','ספר פתוח ומתחתיו ציטוט','bk'],['mix','מתחלף','בכל פעם סגנון אחר','bk']];
 var QUOTES=[
@@ -64,6 +66,7 @@ var SRC_PC={t:'מסך מחשב – סעיף י"ד בקובץ',
  ],
  refs:[['ש"ך יו"ד רעז – לפתיחה בספרייה',['שפתי כהן יורה דעה רעז','ש"ך יורה דעה רעז']],['שולחן ערוך יו"ד רעז',['שולחן ערוך יורה דעה רעז']]]};
 var LOG=[
+ ['2.4.0',['ממשק באנגלית: נבחר לפי שפת אוצריא, ואפשר להחליף בכפתור בסרגל העליון','תיקון תצוגה במסך צר (טלפון): הכפתורים וההגדרות כבר לא נחתכים','תיקון: בכרטיס הסגנון "ספר וציטוטים" הופיעה המילה undefined']],
  ['2.3.2',['בפתיחת אוצריא שומר המסך כבר לא קופץ מעצמו (גם לא מיד אחרי שסוגרים אותו) — הוא נפתח רק אחרי זמן ההמתנה שהוגדר (לפי דיווח https://github.com/achat-shaalti/achat-shaalti/issues/446)']],
  ['2.3.1',['כשמשומר המסך חוזרים — חוזרים לכרטיסייה שבה למדתם, ולא לכרטיסייה האחרונה ברשימה (לפי בקשה בגיטהאב #436)','ביומן השינויים מצוין מעכשיו כשתיקון נעשה לפי בקשה, עם מספר הבקשה בגיטהאב (לפי בקשה #435)']],
  ['2.3.0',['המשפטים שלי: אפשר לכתוב משפטי חכמה, עידוד ופתגמים (שורה לכל משפט, ומקור אחרי |), והם מוצגים עם הציטוטים; אפשרות להציג רק אותם (לפי בקשה #429)']],
@@ -94,7 +97,7 @@ function applyTheme(t){
   document.body.classList.toggle('dark-mode',t.mode==='dark');
   if(t.typography&&t.typography.uiFontFamily)r.setProperty('--font-ui',"'"+t.typography.uiFontFamily+"',system-ui,sans-serif");
 }
-try{Otzaria.on('plugin.boot',function(p){applyTheme(p&&p.theme)});Otzaria.on('theme.changed',applyTheme)}catch(e){}
+try{Otzaria.on('plugin.boot',function(p){applyTheme(p&&p.theme);if(window.I18N&&I18N.pref()==='auto')I18N.init(p)});Otzaria.on('theme.changed',applyTheme)}catch(e){}
 setTimeout(async function(){if(!THEME){var r=await call('app.getTheme');if(r&&r.success&&r.data)applyTheme(r.data)}},900);
 
 /* ---- אחסון ---- */
@@ -102,7 +105,7 @@ async function load(){
   var o=null;try{var r=await call('storage.get',{key:'settings'});if(r&&r.success&&r.data)o=r.data}catch(e){}
   if(!o){try{o=JSON.parse(localStorage.getItem('ss.settings'))}catch(e){}}
   if(o)st=Object.assign({},DEFAULTS,o);
-  if(!st.slogan)st.slogan=DEFAULTS.slogan;
+  if(!st.slogan||st.slogan===SLOGAN_EN)st.slogan=DEFAULTS.slogan;
   if(!st.v||st.v<2){st.v=2;st.style='brand';st.bg=(st.bg==='navy'?'dark':(st.bg==='black'||st.bg==='custom'?st.bg:'light'))}
   try{var e2=await call('storage.get',{key:'ss_enabled'});if(e2&&e2.success&&typeof e2.data==='boolean')st.enabled=e2.data}catch(e){}
 }
@@ -114,18 +117,18 @@ function readUI(){
   st.enabled=$('enabled').checked;st.keepAwake=$('keepAwake').checked;st.onlyInBook=$('onlyInBook').checked;
   st.idleMin=Math.min(240,Math.max(1,parseInt($('idleMin').value)||DEFAULTS.idleMin));
   st.runMin=Math.min(240,Math.max(1,parseInt($('runMin').value)||DEFAULTS.runMin));
-  st.slogan=$('slogan').value.trim();st.bg=$('bg').value;st.bgColor=$('bgColor').value;st.showClock=$('showClock').checked;st.showVerse=$('showVerse').checked;st.quotesLib=$('quotesLib').checked;st.myQuotes=$('myQuotes').value;st.myOnly=$('myOnly').checked;st.quiet=$('quiet').checked;st.quietFrom=$('quietFrom').value||'12:00';st.quietTo=$('quietTo').value||'13:30';
+  st.slogan=$('slogan').value.trim();if(st.slogan===SLOGAN_EN)st.slogan=DEFAULTS.slogan;st.bg=$('bg').value;st.bgColor=$('bgColor').value;st.showClock=$('showClock').checked;st.showVerse=$('showVerse').checked;st.quotesLib=$('quotesLib').checked;st.myQuotes=$('myQuotes').value;st.myOnly=$('myOnly').checked;st.quiet=$('quiet').checked;st.quietFrom=$('quietFrom').value||'12:00';st.quietTo=$('quietTo').value||'13:30';
   var r=document.querySelector('input[name=style]:checked');if(r)st.style=r.value;
 }
 function fillUI(){
   $('enabled').checked=!!st.enabled;$('keepAwake').checked=!!st.keepAwake;$('onlyInBook').checked=!!st.onlyInBook;
-  $('idleMin').value=st.idleMin;$('runMin').value=st.runMin;$('slogan').value=st.slogan||'';$('showClock').checked=!!st.showClock;$('showVerse').checked=!!st.showVerse;$('quotesLib').checked=!!st.quotesLib;$('myQuotes').value=st.myQuotes||'';$('myOnly').checked=!!st.myOnly;$('quiet').checked=!!st.quiet;$('quietFrom').value=st.quietFrom;$('quietTo').value=st.quietTo;$('bg').value=st.bg;$('bgColor').value=st.bgColor;$('bgColor').style.display=st.bg==='custom'?'':'none';
+  $('idleMin').value=st.idleMin;$('runMin').value=st.runMin;$('slogan').value=st.slogan||'';if(window.I18N&&I18N.isEn&&I18N.isEn()&&$('slogan').value===DEFAULTS.slogan)$('slogan').value=SLOGAN_EN;$('showClock').checked=!!st.showClock;$('showVerse').checked=!!st.showVerse;$('quotesLib').checked=!!st.quotesLib;$('myQuotes').value=st.myQuotes||'';$('myOnly').checked=!!st.myOnly;$('quiet').checked=!!st.quiet;$('quietFrom').value=st.quietFrom;$('quietTo').value=st.quietTo;$('bg').value=st.bg;$('bgColor').value=st.bgColor;$('bgColor').style.display=st.bg==='custom'?'':'none';
   document.querySelectorAll('.sty').forEach(function(l){var i=l.querySelector('input');i.checked=(i.value===st.style);l.classList.toggle('sel',i.checked)});
 }
 function commit(){readUI();$('bgColor').style.display=st.bg==='custom'?'':'none';document.querySelectorAll('.sty').forEach(function(l){l.classList.toggle('sel',l.querySelector('input').checked)});save();armIdle()}
 
 /* ---- בניית ממשק ---- */
-var MINI={splash:'<div class="mini op"></div>',brand:'<div class="mini" style="margin-top:-8px"></div><small class="w">אוצריא</small>',float:'<div class="mini fl"></div>',bubbles:'<i class="bub" style="left:14px"></i><i class="bub" style="left:50px;animation-delay:-1s"></i><i class="bub" style="left:86px;animation-delay:-2s"></i>',quotes:'<span style="font-size:11px;padding:0 6px;line-height:1.3">״והגית בו יומם ולילה״</span>',mix:'<span style="font-size:18px">🔀</span>'};
+var MINI={splash:'<div class="mini op"></div>',brand:'<div class="mini" style="margin-top:-8px"></div><small class="w">אוצריא</small>',float:'<div class="mini fl"></div>',bubbles:'<i class="bub" style="left:14px"></i><i class="bub" style="left:50px;animation-delay:-1s"></i><i class="bub" style="left:86px;animation-delay:-2s"></i>',quotes:'<span style="font-size:11px;padding:0 6px;line-height:1.3">״והגית בו יומם ולילה״</span>',bookq:'<div class="mini" style="margin-top:-8px"></div><small class="w">״…״</small>',mix:'<span style="font-size:18px">🔀</span>'};
 function buildStyles(){
   var g=$('styles');STYLES.forEach(function(s){
     var l=document.createElement('label');l.className='sty';
@@ -142,7 +145,7 @@ function buildSources(){
   var p=$('srcPc'),h=document.createElement('h3');h.textContent=SRC_PC.t;p.appendChild(h);
   var n=document.createElement('div');n.className='note';n.style.marginTop='0';n.textContent=SRC_PC.note;p.appendChild(n);
   SRC_PC.groups.forEach(function(g){var t=document.createElement('div');t.style.cssText='font-weight:600;margin-top:8px';t.textContent=g[0];p.appendChild(t);var u=document.createElement('ul');g[1].forEach(function(x){u.appendChild(srcLink(x[0],x[1]))});p.appendChild(u)});
-  var u2=document.createElement('ul');u2.style.marginTop='8px';SRC_PC.refs.forEach(function(x){u2.appendChild(srcLink(x[0],x[1]))});p.appendChild(u2);
+  var u2=document.createElement('ul');u2.className='go';u2.style.marginTop='8px';SRC_PC.refs.forEach(function(x){u2.appendChild(srcLink(x[0],x[1]))});p.appendChild(u2);
 }
 function buildLog(){var d=$('log');LOG.forEach(function(e){d.insertAdjacentHTML('beforeend','<div class="banner">גרסה '+e[0]+'</div><ul>'+e[1].map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>')})}
 
@@ -154,7 +157,7 @@ async function openRefs(refs){
       var o=await call('reader.openBook',x.bookUid?{bookUid:x.bookUid,index:x.index}:{bookId:x.bookId,index:x.index});
       if(o&&o.success&&o.data)return true}
   }
-  call('ui.showError',{message:'המקור לא נמצא בספרייה המותקנת'});return false;
+  call('ui.showError',{message:T('המקור לא נמצא בספרייה המותקנת')});return false;
 }
 
 var BGS={light:['#f6ede5','#201b13','#8a5a14'],dark:['#1e1913','#f6ede5','#cd9e4c'],black:['#000000','#f6ede5','#cd9e4c']};
@@ -196,7 +199,8 @@ function inQuiet(){
 }
 var clockTimer;
 function tickClock(){var n=new Date();$('ssTm').textContent=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2);
-  try{$('ssDt').textContent=new Intl.DateTimeFormat('he-u-ca-hebrew',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(n)}catch(e){$('ssDt').textContent=n.toLocaleDateString('he-IL')}}
+  var en=window.I18N&&I18N.isEn&&I18N.isEn();
+  try{$('ssDt').textContent=new Intl.DateTimeFormat(en?'en-u-ca-hebrew':'he-u-ca-hebrew',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(n)}catch(e){$('ssDt').textContent=n.toLocaleDateString(en?'en-US':'he-IL')}}
 /* ---- הפעלה וכיבוי ---- */
 function armIdle(){clearTimeout(idleTimer);if(!st.enabled||active||paused)return;idleTimer=setTimeout(function(){if(!paused&&document.visibilityState==='visible'&&!inQuiet())start(false)},st.idleMin*60000)}
 async function holdAwake(){try{if(st.keepAwake&&navigator.wakeLock)wake=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -205,7 +209,7 @@ function start(isAuto){
   if(active)return;active=true;auto=!!isAuto;startedAt=Date.now();startXY=null;holdAwake();
   /* 2.2.0 (#416): "מתחלף" בוחר בכל הפעלה סגנון אחר */
   var sty=st.style==='mix'?STYLES.filter(function(x){return x[0]!=='mix'})[Math.floor(Math.random()*(STYLES.length-1))][0]:st.style;
-  var ss=$('ss');ss.dataset.m=sty;$('ssHint').textContent=/quotes|bookq/.test(sty)?'לחיצה או מקש — חזרה ללימוד':'הזיזו את העכבר או הקישו מקש כדי לחזור ללימוד';applyBg(ss);ss.classList.toggle('clock',!!st.showClock);ss.classList.toggle('nv',!st.showVerse);if(st.showClock){tickClock();clearInterval(clockTimer);clockTimer=setInterval(tickClock,15000)}ss.classList.add('on');
+  var ss=$('ss');ss.dataset.m=sty;$('ssHint').textContent=T(/quotes|bookq/.test(sty)?'לחיצה או מקש — חזרה ללימוד':'הזיזו את העכבר או הקישו מקש כדי לחזור ללימוד');applyBg(ss);ss.classList.toggle('clock',!!st.showClock);ss.classList.toggle('nv',!st.showVerse);if(st.showClock){tickClock();clearInterval(clockTimer);clockTimer=setInterval(tickClock,15000)}ss.classList.add('on');
   ({splash:function(){runBook(false)},brand:function(){runBook(true)},bookq:function(){runBook(true);runQuotes()},float:runFloat,bubbles:runBubbles,quotes:runQuotes}[sty]||function(){runBook(false)})();
   clearTimeout(runTimer);runTimer=setTimeout(function(){stop(true)},st.runMin*60000);
 }
@@ -244,7 +248,7 @@ $('ssGear').addEventListener('click',function(ev){ev.stopPropagation();auto=fals
 
 /* ---- סגנונות ---- */
 function runBook(brand){
-  var b=$('ssBook'),spr=b.querySelector('.spr');b.classList.remove('st','oc','play');b.style.left=b.style.top='';b.style.opacity=1;$('ssSlog').textContent=st.slogan||'';
+  var b=$('ssBook'),spr=b.querySelector('.spr');b.classList.remove('st','oc','play');b.style.left=b.style.top='';b.style.opacity=1;$('ssSlog').textContent=st.slogan===DEFAULTS.slogan?T(st.slogan):(st.slogan||'');
   if(brand){b.classList.add('oc');return}
   function place(){
     if(brand){b.style.left='50%';b.style.top='calc(50% - 40px)';return}
@@ -290,7 +294,7 @@ function quoteList(){var my=myQuotes();if(st.myOnly&&my.length)return my;var l=s
 async function showQuote(){
   var L=quoteList(),q=L[qi%L.length];qi++;
   var box=$('ssQuote');box.style.opacity=0;
-  setTimeout(function(){$('ssText').textContent=q.t;var a=$('ssLink');a.textContent=q.src?(q.refs.length?q.src+' ← לפתיחה בספר':q.src):'';a.style.display=q.src?'':'none';
+  setTimeout(function(){$('ssText').textContent=q.t;var a=$('ssLink');a.textContent=q.src?(q.refs.length?q.src+(window.I18N&&I18N.isEn()?' → ':' ← ')+T('לפתיחה בספר'):q.src):'';a.style.display=q.src?'':'none';
     a.onclick=function(ev){ev.stopPropagation();auto=false;stop(true);openRefs(q.refs)};box.style.opacity=1},600);
 }
 function runQuotes(){qi=Math.floor(Math.random()*quoteList().length);showQuote();clearInterval(quoteTimer);quoteTimer=setInterval(showQuote,14000)}
@@ -300,18 +304,20 @@ var fbReady=false;
 async function openFb(){var b=$('fb');b.style.display=b.style.display==='block'?'none':'block';if(fbReady)return;fbReady=true;
   var r=await call('feedback.hasReporterEmail');if(r&&r.success&&r.data===false)$('fbMailRow').style.display='block'}
 async function sendFb(){
-  var d=$('fbText').value.trim();if(!d){$('fbMsg').textContent='נא לכתוב תוכן';return}
+  var d=$('fbText').value.trim();if(!d){$('fbMsg').textContent=T('נא לכתוב תוכן');return}
   var k=$('fbKind').value,lb={bug:'דיווח על תקלה',suggestion:'הצעה לשיפור',content:'הערה על תוכן',other:'אחר'}[k]||'אחר';
   var p={details:'['+lb+'] שומר מסך '+VERSION+'\n'+d,reportType:k==='bug'?'bug':k==='content'?'content':'other'};
   var m=$('fbMail').value.trim();if(m)p.reporterEmail=m;
-  $('fbSend').disabled=true;$('fbMsg').textContent='שולח…';var r=await call('feedback.report',p);$('fbSend').disabled=false;
-  if(r&&r.success){if(r.data==='cancelled')$('fbMsg').textContent='בוטל';else{$('fbMsg').textContent=r.data==='sent'?'נשלח, תודה!':'יישלח כשיהיה חיבור';$('fbText').value='';setTimeout(function(){$('fb').style.display='none';$('fbMsg').textContent=''},1600)}}
-  else $('fbMsg').textContent='השליחה נכשלה';
+  $('fbSend').disabled=true;$('fbMsg').textContent=T('שולח…');var r=await call('feedback.report',p);$('fbSend').disabled=false;
+  if(r&&r.success){if(r.data==='cancelled')$('fbMsg').textContent=T('בוטל');else{$('fbMsg').textContent=r.data==='sent'?T('נשלח, תודה!'):T('יישלח כשיהיה חיבור');$('fbText').value='';setTimeout(function(){$('fb').style.display='none';$('fbMsg').textContent=''},1600)}}
+  else $('fbMsg').textContent=T('השליחה נכשלה');
 }
 
 /* ---- חלוניות: הלכות / מקורות / יומן ---- */
 var PANELS={hal:['הלכות – ספר פתוח',null],src:['מקורות: לא להשאיר ספר פתוח','pSrc'],log:['יומן שינויים','pLog']};
-function openPanel(k){var p=PANELS[k];$('mT').textContent=p[0];$('mB').innerHTML=k==='hal'?(window.HALACHA_HTML||''):$(p[1]).innerHTML;$('modal').style.display='flex';$('mB').scrollTop=0}
+function openPanel(k){var p=PANELS[k];$('mT').textContent=p[0];$('mB').dir=k==='hal'?'rtl':'';$('mB').toggleAttribute('data-noi18n',k==='hal');   /* נוסח ההלכות לא מתורגם */$('mB').innerHTML=k==='hal'?(window.HALACHA_HTML||''):$(p[1]).innerHTML;
+  $('modal').style.top=document.querySelector('.topbar').offsetHeight+'px';   /* 2.4.0: במסך צר הסרגל גבוה יותר */
+  $('modal').style.display='flex';$('mB').scrollTop=0}
 document.addEventListener('click',function(e){
   var a=e.target.closest&&e.target.closest('[data-refs]');if(a){try{openRefs(JSON.parse(a.dataset.refs))}catch(x){}return}
   var g=e.target.closest&&e.target.closest('[data-go]');if(g){var t=document.getElementById(g.dataset.go);if(t)t.scrollIntoView({block:'start'});return}
@@ -321,6 +327,10 @@ $('mClose').onclick=function(){$('modal').style.display='none'};
 $('topQuote').onclick=function(){openRefs(QUOTES[0].refs)};
 /* ---- אתחול ---- */
 buildStyles();buildSources();buildLog();$('ver').textContent='גרסה '+VERSION;
+async function initLang(){if(!window.I18N)return;try{await I18N.init()}catch(e){}
+  if(I18N.isEn()&&$('slogan').value===DEFAULTS.slogan)$('slogan').value=SLOGAN_EN;   /* ההגדרות אולי נטענו לפני שנקבעה השפה */
+  var lb=$('langBtn');if(lb){lb.textContent=I18N.toggleLabel();lb.addEventListener('click',function(){I18N.toggle()})}}
+initLang();
 ['enabled','keepAwake','onlyInBook','showClock','showVerse','quotesLib','quiet','quietFrom','quietTo','myQuotes','myOnly'].forEach(function(i){$(i).onchange=commit});
 ['idleMin','runMin'].forEach(function(i){$(i).onchange=commit});$('slogan').onchange=commit;$('bg').onchange=commit;$('bgColor').oninput=commit;
 $('preview').onclick=function(){readUI();save();start(false)};

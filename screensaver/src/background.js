@@ -1,4 +1,4 @@
-/* שומר מסך – מנוע רקע – חד בדרא – v2.3.2
+/* שומר מסך – מנוע רקע – חד בדרא – v2.4.0
    2.3.2: בקשת פתיחה נרשמת ב-ss_req; הדף מתעלם מפתיחה משוחזרת (#446).
    2.1.0: זמן חוסר פעילות של Windows דרך הגשר (הקלדה וגלילה בכל מקום), ובסיום חוזרים לכרטיסייה שהייתה פעילה.
    פעילות נקבעת לפי אירועי הקורא וגם לפי שינוי במצב הקורא (ספר, מיקום, כרטיסיות).
@@ -6,6 +6,15 @@
 (function(){
 'use strict';
 var D={enabled:true,idleMin:2,runMin:10,onlyInBook:true,quiet:false,quietFrom:'12:00',quietTo:'13:30'};
+var LANG='he';
+function normLang(l){l=String(l||'').toLowerCase();return /^en/.test(l)?'en':'he'}
+async function detectLang(p){
+  try{var pref=localStorage.getItem('ss.lang');if(pref==='en'||pref==='he'){LANG=pref;return}}catch(e){}
+  var l=p&&p.app&&(p.app.language||p.app.locale);
+  if(!l){try{var r=await call('app.getLocale',{}),d=r&&(r.data||r);l=d&&(d.locale||d.languageCode||d.language||d)}catch(e){}}
+  if(l)LANG=normLang(l);
+}
+function tr(h,e){return LANG==='en'?e:h}
 function inQuiet(s){if(!s.quiet)return false;var n=new Date(),t=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2),f=s.quietFrom,u=s.quietTo;return f<=u?(t>=f&&t<u):(t>=f||t<u)}
 var last=Date.now(),shownAt=0,sig='',lastEn=null,GRACE=10000,TICK=5000;
 function call(m,p){try{return Otzaria.call(m,p||{})}catch(e){return Promise.resolve({success:false})}}
@@ -28,7 +37,7 @@ async function poll(){
 async function tick(){
   try{
     var st=Object.assign({},D,(await get('settings'))||{}),en=await get('ss_enabled');if(typeof en==='boolean')st.enabled=en;
-    if(lastEn!==null&&lastEn!==st.enabled)call('notifications.showInApp',{message:st.enabled?'שומר המסך הופעל':'שומר המסך כובה',type:st.enabled?'success':'info'});
+    if(lastEn!==null&&lastEn!==st.enabled)call('notifications.showInApp',{message:st.enabled?tr('שומר המסך הופעל','Screensaver turned on'):tr('שומר המסך כובה','Screensaver turned off'),type:st.enabled?'success':'info'});
     lastEn=st.enabled;
     var d=await poll();if(!st.enabled)return;
     var dis=(await get('ss_dismiss'))||0;if(shownAt&&dis>shownAt){shownAt=0;last=Date.now()}
@@ -47,12 +56,12 @@ async function tick(){
     if(!(r&&r.success&&r.data)){shownAt=0;last=Date.now()}
   }catch(e){}
 }
-async function tbState(){var en=await get('ss_enabled'),on=(en!==false);return{title:on?'שומר מסך פעיל – לחצו לכיבוי':'שומר מסך כבוי – לחצו להדלקה',icon:on?'weather_moon_24_filled':'weather_moon_24_regular'}}
+async function tbState(){var en=await get('ss_enabled'),on=(en!==false);return{title:on?tr('שומר מסך פעיל – לחצו לכיבוי','Screensaver active – click to turn off'):tr('שומר מסך כבוי – לחצו להדלקה','Screensaver off – click to turn on'),icon:on?'weather_moon_24_filled':'weather_moon_24_regular'}}
 async function reg(){var s=await tbState();await call('reader.addToolbarItem',{id:'ss-toggle',title:s.title,icon:s.icon})}
 async function toggle(){
   var en=await get('ss_enabled');await call('storage.set',{key:'ss_enabled',value:(en===false)});
   var s=await tbState();await call('reader.updateToolbarItem',{id:'ss-toggle',patch:{title:s.title,icon:s.icon}});last=Date.now();tick();
 }
 try{Otzaria.on('reader.toolbar_item_clicked',function(d){if(d&&d.itemId==='ss-toggle')toggle()})}catch(e){}
-Otzaria.on('plugin.boot',function(){last=Date.now();reg();setInterval(tick,TICK)});
+Otzaria.on('plugin.boot',function(p){last=Date.now();detectLang(p).then(reg);setInterval(tick,TICK)});
 })();
