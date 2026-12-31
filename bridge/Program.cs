@@ -55,6 +55,9 @@ public static class Program
             }
             if (Has("--install-service")) return HardLock.InstallService();
 
+            // לתוכנית ההתקנה: האם כל התוספים כבר מותקנים באוצריא (0 = כן)
+            if (Has("--plugins-ok")) return OtzariaPlugins.AllCurrent(Installer.PluginsDir) ? 0 : 4;
+
             Lang.FromArgs(args);
 
             // תהליך עזר שהשירות מפעיל בסשן של המשתמש כדי להציג את חלון Windows Hello (סשן 0 של השירות לא יכול)
