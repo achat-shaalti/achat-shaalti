@@ -106,6 +106,9 @@ jobs:
 
       # שער בדיקות: כשל כאן עוצר את הכול (אריזה, Release). מיד אחרי build כדי שכשל קומפילציה יהיה ברור.
       - name: בדיקות (xunit)
+        env:
+          # תמונות של חלונית השיחה בכל המצבים, בתוצר home-smoke
+          POPUP_SHOTS: ${{ github.workspace }}/smoke/popup
         run: dotnet test tests/OtzariaBridge.Tests/OtzariaBridge.Tests.csproj -c Release --nologo
 
       # כותבים את גרסת התוספים המחושבת (steps.pluginver) לתוך שני המניפסטים לפני האריזה - רק בעותק

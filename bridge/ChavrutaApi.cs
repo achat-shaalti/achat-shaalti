@@ -36,6 +36,14 @@ public static class ChavrutaApi
             return RecParts.Take(f, long.TryParse(b.Str("from"), out long from) ? from : 0, f != cur);
         });
         Server.Route("/rec/status", _ => { RecWatch.Touch(); return Recorder.Status(); });
+        // הקלטה מתיקיית ההקלטות בנגן שבחרו ב-Windows
+        Server.Route("/rec/open", b =>
+        {
+            NotLocked(); string f = Path.GetFullPath(b.Req("file"));
+            if (!string.Equals(Path.GetDirectoryName(f), Path.GetFullPath(Folder), StringComparison.OrdinalIgnoreCase) || !f.EndsWith(".wav", StringComparison.OrdinalIgnoreCase)) throw BridgeException.Forbidden("אפשר לפתוח רק הקלטה מתיקיית ההקלטות");
+            if (!File.Exists(f)) throw BridgeException.NotFound("קובץ ההקלטה לא נמצא");
+            Process.Start(new ProcessStartInfo(f) { UseShellExecute = true })?.Dispose(); return new { opened = true };
+        });
         Server.Route("/rec/folder", _ => { NotLocked(); Directory.CreateDirectory(Folder); Process.Start(new ProcessStartInfo("explorer.exe", "\"" + Folder + "\"") { UseShellExecute = true })?.Dispose(); return new { path = Folder }; });
     }
 
@@ -110,6 +118,9 @@ public static class ChavrutaApi
         "phone" => ("את שיחת הטלפון", "the phone call"), "chav" => ("את הלימוד בחברותא", "the study session"), "lesson" => ("את השיעור", "the lesson"), _ => ("", ""),
     };
 
+    /// <summary>הקלטת השיחה מתוך החלונית שמעל התוכנות. אותו אישור ואותה הודעה כמו מ"אברך"</summary>
+    internal static async Task RecordCall(string who) { NotLocked(); await StartAsync(JsonSerializer.SerializeToElement(new { name = "שיחה - " + who, kind = "phone", call = true, system = true })); }
+
     private static async Task<object> StartAsync(JsonElement b)
     {
         string kind = b.Str("kind", "") ?? "";
@@ -135,7 +146,7 @@ public static class ChavrutaApi
         }
         Directory.CreateDirectory(Folder);
         string file = Path.Combine(Folder, name + " " + DateTime.Now.ToString("yyyy-MM-dd HH-mm-ss") + ".wav");
-        var r = Recorder.Start(file, b.Bool("system", true));
+        var r = Recorder.Start(file, b.Bool("system", true), b.Bool("mic", true));
         RecWatch.Begin(b.Bool("call") || PhoneLine.State().Call.Length > 0);
         Tray.Notify(Program.AppName, Lang.T("ההקלטה התחילה. לעצירה: " + PageOf(kind).He, "Recording started. Stop it " + PageOf(kind).En));
         return r;

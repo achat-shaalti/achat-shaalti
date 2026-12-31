@@ -39,12 +39,12 @@ public static class PhoneAuto
     }
 
     private static string StoreFile => Path.Combine(Config.Dir, "voicemail.json");
-    private static string Recorded(string id) => Path.Combine(Config.Dir, id.Length == 0 ? "greeting.wav" : "greeting-" + id + ".wav");
+    internal static string Recorded(string id) => Path.Combine(Config.Dir, id.Length == 0 ? "greeting.wav" : "greeting-" + id + ".wav");
 
     /// <summary>הודעה מוכנה: תפילה, לימוד וכו׳. המזהה הריק הוא ההודעה הרגילה (text)</summary>
     public sealed record Greet_(string Id, string Name, string Text);
     public static string CleanId(string s) => s != null && System.Text.RegularExpressions.Regex.IsMatch(s, @"^[a-z0-9]{1,16}\z") ? s : "";
-    private static string CleanText(string s) => new string((s ?? "").Where(c => !char.IsControl(c) || c == '\n').Take(400).ToArray()).Trim();
+    internal static string CleanText(string s) => new string((s ?? "").Where(c => !char.IsControl(c) || c == '\n').Take(400).ToArray()).Trim();
     public static List<Greet_> Greets(JsonElement b)
     {
         var l = new List<Greet_>();
@@ -64,6 +64,8 @@ public static class PhoneAuto
         Server.Route("/phone/auto/greet", Greet);
         // המשתמש לוקח את השיחה באמצע ההודעה: המיקרופון חוזר, והשיחה נמשכת
         Server.Route("/phone/auto/take", _ => { NotLocked(); Take(); return Status(); });
+        // המשתמש בחר בשיחה שמצלצלת: שהמחשב יענה בה עכשיו, גם כשהמענה האוטומטי כבוי
+        Server.Route("/phone/auto/now", async b => { NotLocked(); await Consent(); if (!Now(CleanId(b.Str("id")))) throw new BridgeException("no_call", "אין עכשיו שיחה נכנסת", 409); return Status(); });
         Server.Route("/phone/auto/delete", b => { NotLocked(); Delete(b.Req("id")); return Status(); });
     }
 
@@ -104,25 +106,29 @@ public static class PhoneAuto
     public static bool InWindow(IEnumerable<string> saved, DateTime utc) => GreetAt(saved, utc) != null;
     private static bool Active() => Config.Get(KOn, false) && Config.Get(KFaults, 0) < MaxFaults && !StudyApi.Quiet(DateTime.Now, Config.Get("kiosk.zmanimDiaspora", false)) && (Config.Get(KAlways, false) || InWindow(Config.GetList(KWindows), DateTime.UtcNow));
 
+    /// <summary>אישור חד-פעמי בחלון של המחשב: לענות במקום המשתמש ולהקליט את מה שהמתקשר משאיר</summary>
+    internal static async Task Consent()
+    {
+        if (Config.Get(KAllowed, false)) return;
+        if (!await One.WaitAsync(0)) throw new BridgeException("busy", "חלון אישור אחר כבר פתוח במחשב", 409);
+        try
+        {
+            if (DateTime.UtcNow < _nextDialogAt) throw new BridgeException("too_many", "בקשות תכופות מדי. נסו שוב בעוד רגע", 429);
+            _nextDialogAt = DateTime.UtcNow.AddSeconds(10);
+            bool ok = await PairDialog.AskAsync(Lang.T("מענה אוטומטי", "Auto-answer"), false, Lang.T("מענה אוטומטי לשיחות", "Answer calls automatically"),
+                Lang.T("יש בקשה שהמחשב יענה במקומכם לשיחות שנכנסות לטלפון המצומד: ישמיע למתקשר הודעה, ויקליט את מה שהוא משאיר.\n\nההקלטות נשארות במחשב הזה. אפשר לכבות בכל עת.",
+                       "The computer is asked to answer calls to the paired phone for you: it plays a message to the caller and records what they leave.\n\nRecordings stay on this computer. You can turn it off at any time."));
+            if (!ok) throw BridgeException.Forbidden("הבקשה נדחתה במחשב");
+            Config.Set(KAllowed, true); Config.Save();
+        }
+        finally { One.Release(); }
+    }
+
     private static async Task<object> Set(JsonElement b)
     {
         NotLocked();
         bool on = b.Bool("on", false);
-        if (on && !Config.Get(KAllowed, false))
-        {
-            if (!await One.WaitAsync(0)) throw new BridgeException("busy", "חלון אישור אחר כבר פתוח במחשב", 409);
-            try
-            {
-                if (DateTime.UtcNow < _nextDialogAt) throw new BridgeException("too_many", "בקשות תכופות מדי. נסו שוב בעוד רגע", 429);
-                _nextDialogAt = DateTime.UtcNow.AddSeconds(10);
-                bool ok = await PairDialog.AskAsync(Lang.T("מענה אוטומטי", "Auto-answer"), false, Lang.T("מענה אוטומטי לשיחות", "Answer calls automatically"),
-                    Lang.T("יש בקשה שהמחשב יענה במקומכם לשיחות שנכנסות לטלפון המצומד: ישמיע למתקשר הודעה, ויקליט את מה שהוא משאיר.\n\nההקלטות נשארות במחשב הזה. אפשר לכבות בכל עת.",
-                           "The computer is asked to answer calls to the paired phone for you: it plays a message to the caller and records what they leave.\n\nRecordings stay on this computer. You can turn it off at any time."));
-                if (!ok) throw BridgeException.Forbidden("הבקשה נדחתה במחשב");
-                Config.Set(KAllowed, true);
-            }
-            finally { One.Release(); }
-        }
+        if (on) await Consent();
         string text = CleanText(b.Str("text"));
         // מה שלא נשלח נשאר: חלון "אחת שאלתי" משנה רק את ההפעלה ואת ההודעה הרגילה, ולא את מה שנקבע ב"אברך"
         bool own = b.TryGetProperty("greetings", out _), win = b.TryGetProperty("windows", out _) || b.TryGetProperty("plan", out _);
@@ -149,16 +155,23 @@ public static class PhoneAuto
         if (File.Exists(Recorded(id))) return Recorded(id);
         string text = TextOf(id); if (text.Length == 0 && id.Length > 0) return await GreetingFile("");
         if (text.Length == 0) throw new BridgeException("no_text", "לא נכתבה הודעה", 409);
+        return await SpeechFile(id, text);
+    }
+    internal static bool HasVoice => HebrewVoice() != null;
+    /// <summary>ההקלטה של המשתמש, ואם אין כזאת — הטקסט בקול של Windows</summary>
+    internal static async Task<string> SpeechFile(string id, string text)
+    {
+        if (File.Exists(Recorded(id))) return Recorded(id);
         using var syn = new global::Windows.Media.SpeechSynthesis.SpeechSynthesizer();
         var he = HebrewVoice(); if (he != null) syn.Voice = he; else if (text.Any(c => c is >= 'א' and <= 'ת')) throw new BridgeException("no_voice", "ב־Windows שבמחשב אין קול בעברית. מקליטים את ההודעה בקולכם", 409);
         using var st = await syn.SynthesizeTextToStreamAsync(text);
-        string f = Path.Combine(Config.Dir, "greeting-tts.wav");
+        string f = Path.Combine(Config.Dir, id == "hold" ? "hold-tts.wav" : "greeting-tts.wav");
         using (var i = st.AsStreamForRead()) using (var o = File.Create(f)) await i.CopyToAsync(o);
         return f;
     }
 
     /// <summary>השמעה לבדיקה, ברמקול של המחשב</summary>
-    private static Task Speaker(string f) => Task.Run(() => { using var p = new System.Media.SoundPlayer(f); p.PlaySync(); });
+    internal static Task Speaker(string f, int max = 0) => Task.Run(() => { using var p = new System.Media.SoundPlayer(f); if (max == 0) { p.PlaySync(); return; } var w = CallAudio.ParseWav(File.ReadAllBytes(f)); p.Play(); Thread.Sleep((int)Math.Min(max * 1000L, w.Bytes / (2L * w.Channels) * 1000 / w.Rate)); p.Stop(); });
 
     /// <summary>צליל קצר לפני ההקלטה: 1000Hz, ‏0.4 שנייה</summary>
     public static byte[] Beep()
@@ -219,14 +232,14 @@ public static class PhoneAuto
         while (true)
         {
             lock (Gate) if (!Config.Get(KOn, false)) { _loop = null; _ringing = null; return; }
-            try { Tick().GetAwaiter().GetResult(); } catch (Exception ex) { Config.Log("phone-auto: " + ex.GetType().Name + " " + ex.Message); _handling = false; }
+            try { Tick().GetAwaiter().GetResult(); } catch (Exception ex) { Config.Log("phone-auto: " + ex.GetType().Name + " " + ex.Message); }
             Thread.Sleep(1000);
         }
     }
 
     private static async Task Tick()
     {
-        if (!Active()) { _ringing = null; return; }
+        if (!Active() || HoldSound.On || _handling) { _ringing = null; return; }
         var s = PhoneLine.State();
         if (!s.Connected)
         {
@@ -240,13 +253,31 @@ public static class PhoneAuto
         if (Recorder.Current.Length > 0) { _ringing = null; return; } // הקלטה של שיעור או חברותא: השתקת המיקרופון הייתה פוגעת בה
         _ringing ??= DateTime.UtcNow;
         if ((DateTime.UtcNow - _ringing.Value).TotalSeconds < Config.Get(KWait, 15)) return;
-        _ringing = null; _handling = true;
+        _ringing = null; if (!Claim()) return;
         try { await Handle(s.Number, GreetAt(Config.GetList(KWindows), DateTime.UtcNow) ?? Config.Get(KDef, "")); } finally { _handling = false; }
     }
 
+    private static bool Claim() { lock (Gate) { if (_handling) return false; return _handling = true; } }
+
+    /// <summary>עונה עכשיו לשיחה שמצלצלת, עם ההודעה שמתאימה לשעה. מחזיר אם יש שיחה כזאת</summary>
+    public static bool Now(string greet)
+    {
+        var s = PhoneLine.State(); if (s.Call != "Incoming" || Recorder.Current.Length > 0 || HoldSound.On || !Claim()) return false;
+        if (greet.Length == 0) greet = GreetAt(Config.GetList(KWindows), DateTime.UtcNow) ?? Config.Get(KDef, "");
+        if (greet.Length == 0 && Config.Get(KText, "").Length == 0) { Config.Set(KText, NowText); Config.Save(); }
+        SafeTask.Run(async () =>
+        {
+            try { await Handle(s.Number, greet); }
+            catch (BridgeException ex) { Tray.Notify(Program.AppName, ex.Message); }
+            finally { _handling = false; }
+        }, "phone-auto-now");
+        return true;
+    }
+    private const string NowText = "שלום, אני באמצע הלימוד. אפשר להשאיר הודעה אחרי הצליל, ואחזור אליכם.";
+
     private static bool Talking() => PhoneLine.State().Call == "Talking";
 
-    private static async Task<bool> Until(Func<bool> f, double seconds, CancellationToken ct)
+    internal static async Task<bool> Until(Func<bool> f, double seconds, CancellationToken ct)
     {
         for (var end = DateTime.UtcNow.AddSeconds(seconds); DateTime.UtcNow < end && !ct.IsCancellationRequested; await Task.Delay(200)) if (f()) return true;
         return f();
