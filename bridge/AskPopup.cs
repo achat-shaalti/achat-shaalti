@@ -111,7 +111,7 @@ public static class AskPopup
     [StructLayout(LayoutKind.Sequential)] private struct LastInput { public uint Size, Time; }
     [DllImport("user32.dll")] private static extern bool GetLastInputInfo(ref LastInput l);
     [DllImport("shell32.dll")] private static extern int SHQueryUserNotificationState(out int state);
-    private static bool Busy()
+    internal static bool Busy()
     {
         if (Kiosk.IsActive || PhoneLine.State().Call.Length > 0 || Recorder.Current.Length > 0 || StudyApi.Quiet(DateTime.Now, Config.Get("kiosk.zmanimDiaspora", false))) return true;
         var l = new LastInput { Size = 8 }; if (GetLastInputInfo(ref l) && unchecked((uint)Environment.TickCount - l.Time) > 180000) return true;
