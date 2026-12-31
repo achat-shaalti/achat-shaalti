@@ -421,7 +421,7 @@ Win / Alt+Tab / Alt+Esc / Ctrl+Esc / Alt+F4 על חלון אוצריא, מעקב
 * `/health` מחזיר גם `boot` ו־`started`. `/phone/line/status` גם `released` ו־`auto`. `/phone/devices` גם `btId` ו־`line`. `/rec/status` גם `last`.
 * תקלות של מענה אוטומטי: `stuck, channel, mic, unmute, play, silent`.
 
-## נוסף ב־1.0.22, ל״אברך״ 0.26.0
+## נוסף ב־1.0.22, ל״אברך״ 0.26.0 ו־0.27.0
 
 | נתיב | גוף | תשובה |
 |---|---|---|
